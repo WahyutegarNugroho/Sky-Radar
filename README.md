@@ -1,80 +1,143 @@
 # SkyRadar — Platform Pemantau Cuaca & Peta Radar Hujan Real-time
 
 ### Deskripsi Singkat
-SkyRadar adalah aplikasi pemantau cuaca presisi tinggi dengan visualisasi peta radar curah hujan real-time (RainViewer) dan citra satelit Himawari-9 (NASA GIBS). Aplikasi ini menjembatani kebutuhan informasi cuaca aktual dengan antarmuka peta interaktif, pencarian lokasi presisi, bookmark berbasis cloud, serta sistem alarm ambang batas (threshold) cuaca ekstrem kustom — semua dikemas dalam satu platform yang modern, responsif, aman, dan PWA-ready.
+SkyRadar adalah aplikasi pemantau cuaca presisi tinggi dengan visualisasi peta radar curah hujan real-time (RainViewer) dan citra satelit Himawari-9 (NASA GIBS). Menjembatani kebutuhan informasi cuaca aktual dengan antarmuka peta interaktif, pencarian lokasi presisi, bookmark berbasis cloud, serta sistem alarm ambang batas cuaca ekstrem kustom — dikemas dalam platform modern, responsif, dan aman.
 
 ### Problem yang Diselesaikan
 * **Prakiraan Cuaca Statis** — Aplikasi cuaca konvensional hanya menyajikan angka tanpa visualisasi dinamis. SkyRadar menyediakan peta animasi radar/satelit langsung.
-* **Kehilangan Data Bookmark** — Pengguna sering kehilangan koordinat lokasi favorit saat berganti browser. SkyRadar menyinkronkan bookmark lokasi dan preferensi peta secara cloud.
-* **Tidak Ada Peringatan Kustom** — Warga tidak memiliki kontrol atas apa yang dikategorikan sebagai cuaca ekstrem. Fitur Threshold Editor kami memungkinkan kustomisasi ambang batas alarm angin kencang dan curah hujan lebat secara personal.
+* **Kehilangan Data Bookmark** — Sinkronisasi bookmark lokasi dan preferensi peta secara cloud, lintas browser.
+* **Tidak Ada Peringatan Kustom** — Threshold Editor memungkinkan kustomisasi ambang batas alarm angin kencang dan curah hujan lebat secara personal.
 
 ---
 
 ### Fitur Utama
 
-#### 1. Sistem Authentication & Keamanan
-* Registrasi dan Login aman menggunakan **Better-Auth**.
-* Pengamanan API dengan internal server-side proxying untuk menyembunyikan query eksternal.
-* Rate Limiting berbasis IP pada *middleware* Next.js untuk mencegah spamming requests.
-* Validasi input yang ketat pada preferensi dan bookmark di tingkat API menggunakan skema validasi terpusat.
+#### 1. Sistem Autentikasi & Keamanan
+* Registrasi dan login aman menggunakan **Better-Auth** dengan session management.
+* Server-side API proxying menyembunyikan API key eksternal dari client.
+* Rate Limiting berbasis IP pada middleware Next.js.
+* Validasi input ketat di semua API routes menggunakan skema terpusat (`validation.ts`).
 
-#### 2. Interactive Map & Timeline Animation
-* Peta interaktif berbasis **Leaflet** + **React-Leaflet v5** dengan penanda kluster (*marker clustering*).
-* Lapisan radar cuaca aktual (RainViewer) dengan timeline player animasi pergerakan awan.
-* Lapisan citra satelit Himawari-9 NASA GIBS (IR Clean) dengan target koordinat presisi.
-* Pilihan visualisasi peta yang adaptif (*Dark Mode*, *Light Mode*, *Satellite Imagery*).
+#### 2. Peta Interaktif & Layers
+* Peta interaktif berbasis **Leaflet** + **React-Leaflet v5** dengan dynamic TileLayer.
+* **Radar Layer** — Curah hujan real-time dari RainViewer dengan timeline player animasi.
+* **Satellite Layer** — Citra satelit Himawari-9 NASA GIBS (IR Clean).
+* **Map Style Selector** — Dark mode, Light mode, Satellite imagery.
+* **Color Scheme** & **Opacity** control untuk lapisan radar.
+* **Legend** — Skala warna intensitas curah hujan.
+* **GeoLocation Button** — Deteksi lokasi pengguna otomatis.
 
 #### 3. Open-Meteo Integration & Detail Weather Card
-* Telemetri cuaca lengkap: suhu saat ini, kelembaban, curah hujan, radiasi matahari, kecepatan/arah angin, dan US AQI (Kualitas Udara).
-* Weather Card modular dengan chart tren suhu per-jam (**Hourly Trend Chart**), chart variasi suhu harian (**Weather Chart**), serta prakiraan cuaca 7 hari (**Weather Daily**).
-* Penanganan visual terpadu yang adaptif terhadap *dark/light mode* dan jenis cuaca saat ini.
+* Telemetri cuaca lengkap: suhu, kelembaban, curah hujan, radiasi matahari, kecepatan/arah angin, US AQI.
+* **WeatherCard** modular dengan komponen:
+  * **WeatherMinimized** — Cuaca ringkas (collapsed by default).
+  * **WeatherExpanded** — Detail lengkap dengan threshold alerts.
+  * **HourlyTrendChart** — Chart tren suhu per-jam.
+  * **WeatherChart** — Chart variasi suhu harian.
+  * **WeatherDaily** — Prakiraan cuaca 7 hari.
+* Threshold warning banner jika parameter melampaui batas aman.
+* **AlertThresholdEditor** — Editor interaktif ambang batas personal (angin kencang, hujan lebat, AQI buruk).
 
-#### 4. Dashboard Lokasi Favorit (Multi-Location Weather)
-* Panel dashboard khusus yang menampilkan ikhtisar cuaca terkini untuk semua lokasi yang disimpan (bookmark) warga.
-* Inisialisasi status memuat (*loading state*) yang instan dan independen per lokasi untuk mencegah kebingungan pengguna.
-* Pencegahan siklus pembaruan tak terbatas (*render loop*) menggunakan caching dan perbandingan dependensi berbasis string.
+#### 4. Multi-Location Weather Dashboard
+* Panel dashboard cuaca untuk semua lokasi bookmark.
+* Loading state independen per-lokasi, anti-render-loop via caching + dependency comparison.
 
-#### 5. Custom Alert & Threshold Editor
-* Indikator peringatan dini (*warning banner*) pada Weather Card jika parameter cuaca melampaui batas aman.
-* Editor interaktif bagi pengguna terautentikasi untuk mengonfigurasi ambang batas personal untuk alarm angin kencang (km/h) dan curah hujan lebat (mm).
+#### 5. Bookmark Lokasi & Search
+* **SearchBar** — Pencarian lokasi via Nominatim proxy (server-cached).
+* **BookmarkMenu** — Daftar lokasi tersimpan, akses cepat.
+* **Map Picker** — Klik peta → simpan koordinat ke cloud.
+* **Search History** — Riwayat pencarian per-user, tersimpan di database.
 
-#### 6. Pencarian Lokasi & Map Picker
-* Pencarian lokasi cepat berbasis proxy Nominatim dengan dukungan pencarian geografis.
-* Fitur klik peta langsung (*Map Picker*) untuk menjatuhkan marker koordinat apa saja sekaligus menyimpan lokasi tersebut ke bookmark cloud.
+#### 6. Onboarding & UI/UX
+* **LandingPage** — Halaman selamat datang untuk pengguna belum login.
+* **OnboardingOverlay** — Panduan interaktif (pertama kunjung + tombol help).
+* **ThemeToggle** — Dark/light mode global.
+* **ErrorBoundary** — Penanganan error komponen secara graceful.
+* 404 page (`not-found.js`) dan global error page (`global-error.js`).
 
 #### 7. CI/CD & Quality Assurance
-* Pengujian unit lengkap dengan **Vitest** (71 tests terlewati) untuk menguji utilitas, caching, hooks, dan skema validasi data.
-* Dukungan TypeScript progresif untuk keamanan tipe data (*type safety*).
+* **GitHub Actions** — CI pipeline otomatis (`ci.yml`).
+* Pengujian unit dengan **Vitest** (74 tests, coverage di utils, lib, hooks).
+* TypeScript progresif (5 file `.ts`) untuk type safety di lapisan kritis.
 
 ---
 
 ### Tech Stack
 
-| Teknologi | Peran | Alasan |
-|---|---|---|
-| **Next.js 15 (App Router)** | Framework | SSR optimal, API route proxying, middleware, routing berbasis folder. Pnpm. |
-| **React 19** | Library UI | Ekosistem kuat, state management, render performatif. |
-| **TypeScript** | Bahasa | Type safety progresif (5 file .ts), self-documenting code. |
-| **Tailwind CSS v4** | Styling | Utility-first, rendering sangat cepat, konfigurasi CSS modern berbasis `@import`. |
-| **Better-Auth** | Authentication | Keamanan mutakhir, konfigurasi mudah, terintegrasi database. |
-| **PostgreSQL (Supabase)** | Database | Keandalan relasional, persistensi cloud terpercaya. |
-| **Drizzle ORM** | Database ORM | Type-safe query builder, migrasi database instan dan ringan. |
-| **Leaflet / React-Leaflet** | Peta | Library pemetaan open-source yang ringan untuk penanganan ribuan marker. |
-| **Vitest** | Testing | Eksekusi unit test super cepat dengan kompatibilitas Next.js modern. |
+| Teknologi | Peran |
+|---|---|
+| **Next.js 15 (App Router)** | Framework — SSR, API routes, middleware, routing berbasis folder |
+| **React 19** | Library UI |
+| **TypeScript** | Type safety progresif (5 file .ts) |
+| **Tailwind CSS v4** | Styling utility-first, `@import "tailwindcss"` |
+| **Better-Auth** | Autentikasi — session, email, OAuth |
+| **PostgreSQL (Supabase)** | Database relasional |
+| **Drizzle ORM** | Type-safe query builder, migrasi |
+| **Kysely** | Query builder pendukung |
+| **Leaflet / React-Leaflet v5** | Peta interaktif |
+| **Framer Motion** | Animasi UI |
+| **lucide-react** | Ikon SVG |
+| **Vitest** | Unit testing |
+| **ESLint v10** | Linting (skip selama build) |
 
 ---
 
-### Kelebihan & Kekurangan
+### Arsitektur
 
-#### Kelebihan:
-* **Premium Design & Micro-Animations** — Tampilan modern berbasis glassmorphism, warna harmonis, hover dinamis, dan transisi Framer Motion.
-* **Server-Side API Proxying** — Meningkatkan privasi serta efisiensi API pihak ketiga melalui proxy internal Next.js dengan cache server-side.
-* **Client & Server Cache Layer** — Penggunaan in-memory Map cache dengan TTL (5 menit server, 10 menit client) untuk respons secepat kilat.
-* **Zero Eslint & Build Errors** — Kode bersih bebas dari linting warning, menjamin kompatibilitas penuh saat kompilasi.
+```
+src/
+├── app/                       # Next.js App Router
+│   ├── layout.js              # Root layout (MapProvider → AuthProvider)
+│   ├── page.js                # Halaman utama (landing / map)
+│   ├── not-found.js           # 404 page
+│   ├── global-error.js        # Global error boundary
+│   └── api/
+│       ├── auth/[...better-auth]/route.js
+│       ├── weather/route.js          # Proxy Open-Meteo (cache 5m)
+│       ├── geocode/search/route.js   # Proxy Nominatim search
+│       ├── geocode/reverse/route.js  # Proxy Nominatim reverse
+│       ├── preferences/route.js      # CRUD preferensi user
+│       ├── locations/route.js        # CRUD bookmark lokasi
+│       ├── search-history/route.js   # CRUD riwayat pencarian
+│       ├── ping/route.js             # Keep-alive Supabase
+├── components/
+│   ├── auth/                 # AuthModal, LoginPage, RegisterPage
+│   ├── controls/             # SearchBar, BookmarkMenu, TimelinePlayer, GeoLocationButton,
+│   │                         # OpacitySlider, ColorSchemeToggle, ColorSchemePicker,
+│   │                         # LayerToggle, MapStyleSelector, ThemeToggle,
+│   │                         # OpenMeteoCard, AlertThresholdEditor
+│   ├── map/                  # MapView, RadarLayer, Legend
+│   ├── weather/              # WeatherCard, WeatherMinimized, WeatherExpanded,
+│   │                         # HourlyTrendChart, WeatherChart, WeatherDaily,
+│   │                         # MultiLocationWeather
+│   ├── landing/LandingPage.jsx
+│   ├── OnboardingOverlay.jsx
+│   ├── shared/ErrorBoundary.jsx
+│   └── ui/                   # button, dialog, slider, switch, Card (shadcn/ui)
+├── contexts/                 # AuthContext, MapContext (React Context)
+├── hooks/                    # useWeather, useRadarData, useGeolocation, useReverseGeocode,
+│                             # useAnimation, useLocalStorage, useAuthForm, useMultiWeather
+├── lib/                      # auth.js, auth-client.js, api-cache.ts, client-cache.js,
+│                             # api-proxy.js, validation.ts, errors.js, utils.js
+├── utils/                    # constants.ts, helpers.ts, api.ts
+├── db/                       # schema.js, index.js, migrations/
+├── __tests__/                # Unit tests (74 total)
+├── middleware.js              # Rate limiter (IP-based, in-memory Map)
+└── index.css                 # Global styles (Tailwind v4)
+```
 
-#### Kekurangan:
-* **Ketergantungan Internet** — Membutuhkan koneksi internet aktif untuk memuat tile peta eksternal dan melacak pembaruan cuaca.
-* **Belum Mendukung Multi-bahasa** — Hanya menyediakan antarmuka dalam Bahasa Indonesia (ID) saat ini.
+### API Routes
+
+| Route | Method | Deskripsi |
+|---|---|---|
+| `/api/auth/[...better-auth]` | * | Better-Auth (login, register, session, logout) |
+| `/api/weather` | GET | Proxy Open-Meteo (cached 5m) |
+| `/api/geocode/search` | GET | Cari lokasi via Nominatim (cached 5m) |
+| `/api/geocode/reverse` | GET | Balik koordinat → nama lokasi (cached 5m) |
+| `/api/preferences` | GET/POST | Baca/simpan preferensi user |
+| `/api/locations` | GET/POST/DELETE | CRUD bookmark lokasi |
+| `/api/search-history` | GET/POST/DELETE | CRUD riwayat pencarian |
+| `/api/ping` | GET | Keep-alive database |
 
 ---
 
@@ -82,21 +145,22 @@ SkyRadar adalah aplikasi pemantau cuaca presisi tinggi dengan visualisasi peta r
 
 #### Prasyarat
 * Node.js v18+
-* pnpm (atau npm/yarn)
-* Database PostgreSQL (Supabase / lokal)
+* pnpm
+* PostgreSQL (Supabase / lokal)
 
-#### Langkah-Langkah
+#### Langkah
 
 ```bash
 # 1. Clone repositori
-git clone https://github.com/WahyutegarNugroho/Sky-Radar.git
-cd Sky-Radar
+git clone https://github.com/WahyutegarNugroho/Skyradar.git
+cd Skyradar
 
 # 2. Install dependensi
 pnpm install
 
-# 3. Buat file .env.local di root direktori
+# 3. Buat file .env.local
 cp .env.example .env.local
+# Isi credentials database dan Better-Auth
 
 # 4. Inisialisasi migrasi database
 pnpm drizzle-kit generate
@@ -107,62 +171,60 @@ pnpm dev
 # Buka http://localhost:3000
 ```
 
----
-
-### Menjaga Database Tetap Aktif (Anti-Pause)
-
-Supabase free tier akan **pause** otomatis setelah 7 hari tanpa aktivitas. Gunakan cron eksternal gratis untuk ping endpoint ini setiap 24 jam:
-
-```
-GET https://domain-anda.com/api/ping
-```
-
-Cara setup:
-1. Daftar di [cron-job.org](https://cron-job.org) (gratis)
-2. Buat job dengan URL `https://domain-anda.com/api/ping`
-3. Set interval: `Setiap 24 jam`
-4. Simpan
-
-Atau gunakan [UptimeRobot](https://uptimerobot.com) (free 50 monitor) dengan interval 5 menit.
-
----
-
-### Environment Variables (.env.local)
-
-> ⚠️ File `.env.local` sudah di `.gitignore`. **Jangan pernah** commit file ini. Isi di bawah hanya contoh — ganti dengan value asli milik Anda.
+### Environment Variables
 
 ```env
-# Contoh — ganti dengan credentials asli Anda!
-DATABASE_URL="postgresql://user:RAHASIA@host:6543/db?pgbouncer=true"
-DIRECT_URL="postgresql://user:RAHASIA@host:5432/db"
-BETTER_AUTH_SECRET="ganti-dengan-secret-random-anda"
+# Lihat .env.example untuk dokumentasi lengkap
+DATABASE_URL="postgresql://user:pass@host:6543/db?pgbouncer=true"
+DIRECT_URL="postgresql://user:pass@host:5432/db"
+BETTER_AUTH_SECRET="your-secret-key-here"
 BETTER_AUTH_URL="http://localhost:3000"
 ```
 
 ---
 
-### Scripts yang Tersedia
+### Scripts
 
 | Script | Deskripsi |
 |---|---|
-| `pnpm dev` | Menjalankan server Next.js lokal untuk pengembangan |
-| `pnpm build` | Melakukan kompilasi aplikasi untuk rilis produksi |
-| `pnpm start` | Menjalankan server produksi yang telah di-build |
-| `pnpm test` | Menjalankan unit test dengan Vitest |
-| `pnpm drizzle-kit generate` | Membuat file migrasi SQL baru dari skema data |
-| `pnpm drizzle-kit migrate` | Menjalankan migrasi SQL ke database |
+| `pnpm dev` | Jalankan dev server (port 3000) |
+| `pnpm build` | Build production |
+| `pnpm start` | Jalankan production server |
+| `pnpm test` | Jalankan Vitest (74 tests) |
+| `pnpm test:watch` | Vitest watch mode |
+| `pnpm drizzle-kit generate` | Generate migration dari schema |
+| `pnpm drizzle-kit migrate` | Apply migration ke database |
 
 ---
 
-### Struktur Dataset (Database Schema)
+### Database Schema
 
-* **`user`** — Informasi pengguna utama (Nama, Email, Avatar, Tanggal Pembuatan).
-* **`session`** — Manajemen sesi otentikasi aktif pengguna.
-* **`account`** — Data provider otentikasi Better-Auth.
-* **`verification`** — Token verifikasi keamanan email.
-* **`user_preferences`** — Menyimpan pengaturan kustom peta pengguna (titik pusat, level zoom, opacity radar, skema warna peta, dan konfigurasi ambang batas cuaca personal).
-* **`search_history`** — Rekaman riwayat kueri pencarian lokasi pengguna.
-* **`saved_locations`** — Data koordinat lokasi favorit (bookmark) pengguna.
+| Tabel | Deskripsi |
+|---|---|
+| `user` | Data pengguna (Better-Auth) |
+| `session` | Sesi autentikasi aktif |
+| `account` | Provider autentikasi (email, OAuth) |
+| `verification` | Token verifikasi email |
+| `user_preferences` | Preferensi peta & threshold alert per user |
+| `search_history` | Riwayat pencarian lokasi per user |
+| `saved_locations` | Bookmark lokasi favorit per user |
+
+---
+
+### Caching Strategy
+
+| Layer | TTL | Implementasi |
+|---|---|---|
+| Server cache | 5 menit | `api-cache.ts` — in-memory Map |
+| Client cache | 10 menit | `client-cache.js` — in-memory Map TTL |
+
+---
+
+### Deployment
+
+- **Docker** — `Dockerfile` tersedia di root.
+- **CI/CD** — GitHub Actions workflow di `.github/workflows/ci.yml`.
+- **Keep-alive** — Gunakan cron-job.org atau UptimeRobot untuk ping `/api/ping` setiap 24 jam agar Supabase tidak pause.
 
 ---
 
