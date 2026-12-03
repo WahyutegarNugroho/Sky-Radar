@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { NASA_GIBS_HOST, NASA_GIBS_IMERG_LAYER, NASA_GIBS_IMERG_MATRIX } from '@/utils/constants';
 
 const ALLOWED_PROVIDERS = new Set([
   'esri-dark',
@@ -7,11 +8,10 @@ const ALLOWED_PROVIDERS = new Set([
   'esri-imagery',
   'esri-labels',
   'himawari',
-  'rainviewer',
+  'imerg',
 ]);
 
-const RAINVIEWER_TILE_HOST = 'https://tilecache.rainviewer.com';
-const SAFE_RAINVIEWER_PATH_RE = /^\/v2\/[a-zA-Z0-9/_-]+$/;
+const SAFE_GIBS_TIME_RE = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z|default)$/;
 
 function parseBoundedInt(raw, min, max) {
   if (raw === null || !/^\d+$/.test(raw)) return null;
@@ -24,7 +24,8 @@ function buildUpstreamTileUrl(searchParams) {
   const provider = searchParams.get('provider');
   if (!provider || !ALLOWED_PROVIDERS.has(provider)) return null;
 
-  const z = parseBoundedInt(searchParams.get('z'), 0, 22);
+  const maxZoom = provider === 'himawari' || provider === 'imerg' ? 6 : 22;
+  const z = parseBoundedInt(searchParams.get('z'), 0, maxZoom);
   if (z === null) return null;
 
   const maxCoord = Math.pow(2, z) - 1;
@@ -44,14 +45,13 @@ function buildUpstreamTileUrl(searchParams) {
     case 'esri-labels':
       return `https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/${z}/${y}/${x}`;
     case 'himawari':
-      return `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/Himawari_AHI_Band13_Clean_Infrared/default/default/GoogleMapsCompatible_Level6/${z}/${y}/${x}.png`;
-    case 'rainviewer': {
-      const framePath = searchParams.get('path');
-      const color = parseBoundedInt(searchParams.get('color') ?? '1', 0, 8);
-      if (!framePath || framePath.includes('..') || !SAFE_RAINVIEWER_PATH_RE.test(framePath) || color === null) {
+      return `${NASA_GIBS_HOST}/wmts/epsg3857/best/Himawari_AHI_Band13_Clean_Infrared/default/default/GoogleMapsCompatible_Level6/${z}/${y}/${x}.png`;
+    case 'imerg': {
+      const time = searchParams.get('time') || 'default';
+      if (!SAFE_GIBS_TIME_RE.test(time)) {
         return null;
       }
-      return `${RAINVIEWER_TILE_HOST}${framePath}/256/${z}/${x}/${y}/${color}/1_1.png`;
+      return `${NASA_GIBS_HOST}/wmts/epsg3857/best/${NASA_GIBS_IMERG_LAYER}/default/${time}/${NASA_GIBS_IMERG_MATRIX}/${z}/${y}/${x}.png`;
     }
     default:
       return null;
@@ -60,7 +60,7 @@ function buildUpstreamTileUrl(searchParams) {
 
 /**
  * Fallback tile proxy dengan allowlist provider ketat dan validasi koordinat integer
- * agar peta, citra satelit, dan radar tetap tampil saat browser mendapat 503 langsung.
+ * agar peta, citra satelit, dan lapisan curah hujan NASA GIBS tetap tampil saat browser terblokir.
  */
 export async function GET(request) {
   const { searchParams } = new URL(request.url);

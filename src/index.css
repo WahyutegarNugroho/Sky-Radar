@@ -214,3 +214,15 @@
 .dark .leaflet-popup-close-button {
   color: #a3a3a3 !important;
 }
+
+/* ============================================================ */
+/* Penghalusan Visual Grid Satelit NASA GPM IMERG               */
+/* ============================================================ */
+.imerg-radar-layer {
+  filter: blur(3.5px) saturate(1.25) contrast(1.08);
+  will-change: filter, opacity;
+}
+
+.imerg-radar-layer .leaflet-tile {
+  image-rendering: auto;
+}

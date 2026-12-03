@@ -1,11 +1,15 @@
+import { NASA_GIBS_HOST } from './constants';
+
 const RADAR_PROXY_API = '/api/radar';
 
-interface RadarFrame {
+export interface RadarFrame {
   time: number;
+  isoTime?: string;
   path: string;
 }
 
-interface RadarDataResponse {
+export interface RadarDataResponse {
+  provider?: string;
   host: string;
   radar: RadarFrame[];
   satellite: RadarFrame[];
@@ -15,18 +19,24 @@ interface RadarDataResponse {
 export const fetchRadarData = async (): Promise<RadarDataResponse> => {
   const response = await fetch(RADAR_PROXY_API);
   if (!response.ok) {
-    throw new Error(`RainViewer API request failed with status: ${response.status}`);
+    throw new Error(`NASA GIBS precipitation request failed with status: ${response.status}`);
   }
+
   const data = await response.json();
-  const host: string = data.host || 'https://tilecache.rainviewer.com';
-  const past: RadarFrame[] = data.radar?.past || [];
-  const nowcast: RadarFrame[] = data.radar?.nowcast || [];
-  const combinedRadar = [...past, ...nowcast];
-  combinedRadar.sort((a, b) => a.time - b.time);
-  const satelliteList: RadarFrame[] = data.satellite?.infrared || [];
-  const combinedSatellite = [...satelliteList];
-  combinedSatellite.sort((a, b) => a.time - b.time);
+  const host: string = data.host || NASA_GIBS_HOST;
+
+  const rawRadar: RadarFrame[] = Array.isArray(data.radar)
+    ? data.radar
+    : [...(data.radar?.past || []), ...(data.radar?.nowcast || [])];
+
+  const combinedRadar = [...rawRadar].sort((a, b) => a.time - b.time);
+  const rawSatellite: RadarFrame[] = Array.isArray(data.satellite)
+    ? data.satellite
+    : data.satellite?.infrared || [];
+  const combinedSatellite = [...rawSatellite].sort((a, b) => a.time - b.time);
+
   return {
+    provider: data.provider || 'nasa-gibs-imerg',
     host,
     radar: combinedRadar,
     satellite: combinedSatellite,

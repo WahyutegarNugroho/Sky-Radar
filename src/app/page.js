@@ -15,7 +15,6 @@ import GeoLocationButton from '@/components/controls/GeoLocationButton';
 import OpacitySlider from '@/components/controls/OpacitySlider';
 import MapStyleSelector from '@/components/controls/MapStyleSelector';
 import LayerToggle from '@/components/controls/LayerToggle';
-import ColorSchemePicker from '@/components/controls/ColorSchemePicker';
 import ThemeToggle from '@/components/controls/ThemeToggle';
 import TimelinePlayer from '@/components/controls/TimelinePlayer';
 import SearchBar from '@/components/controls/SearchBar';
@@ -481,10 +480,6 @@ function Page() {
                 <MapStyleSelector />
               </div>
               <div className="flex flex-col gap-1.5">
-                <span className="text-xs font-semibold text-slate-700 dark:text-neutral-200">Skema Warna Radar</span>
-                <ColorSchemePicker inline />
-              </div>
-              <div className="flex flex-col gap-1.5">
                 <span className="text-xs font-semibold text-slate-700 dark:text-neutral-200">Transparansi Lapisan</span>
                 <OpacitySlider />
               </div>
@@ -505,7 +500,6 @@ function Page() {
         <div className="flex flex-col gap-2.5 p-3 bg-white/95 dark:bg-neutral-900/95 backdrop-blur border border-slate-200 dark:border-neutral-800 rounded-2xl shadow-lg transition-colors duration-300">
           <LayerToggle embedded />
           <MapStyleSelector embedded />
-          <ColorSchemePicker embedded />
           <OpacitySlider embedded />
           {currentUser && (
             <AlertThresholdEditor alertConfig={alertConfig} onSave={updateAlertConfig} />

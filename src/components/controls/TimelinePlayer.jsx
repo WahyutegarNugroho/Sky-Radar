@@ -34,7 +34,7 @@ function TimelinePlayer({ radarList, currentIndex, isPlaying, onPlayToggle, onIn
                 : 'bg-blue-50 text-[#1D4ED8] border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30'
             }`}
           >
-            {isForecast ? 'Prakiraan' : 'Data Historis'}
+            {isForecast ? 'Prakiraan' : 'Observasi GPM'}
           </span>
         </div>
         <span className="text-xs font-medium text-slate-600 dark:text-neutral-300 tabular-nums">
@@ -43,19 +43,19 @@ function TimelinePlayer({ radarList, currentIndex, isPlaying, onPlayToggle, onIn
       </div>
 
       <div className="flex items-center gap-2">
-        <span className="text-[11px] sm:text-xs text-slate-600 dark:text-neutral-300 font-medium">Historis</span>
+        <span className="text-[11px] sm:text-xs text-slate-600 dark:text-neutral-300 font-medium">Awal</span>
         <div className="flex-1 px-1">
           <Slider
             value={[currentIndex]}
             min={0}
             max={radarList.length - 1}
             step={1}
-            aria-label="Linimasa radar hujan"
+            aria-label="Linimasa curah hujan NASA GPM"
             onValueChange={(val) => onIndexChange(val[0])}
             className="cursor-pointer"
           />
         </div>
-        <span className="text-[11px] sm:text-xs text-slate-600 dark:text-neutral-300 font-medium">Prakiraan</span>
+        <span className="text-[11px] sm:text-xs text-slate-600 dark:text-neutral-300 font-medium">Terkini</span>
       </div>
 
       <div className="flex items-center justify-center gap-3 mt-0.5">

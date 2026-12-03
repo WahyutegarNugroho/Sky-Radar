@@ -6,8 +6,8 @@ import { getWindDirection } from '@/utils/helpers';
 
 const MANIFESTO_ITEMS = [
   {
-    title: 'Radar Curah Hujan',
-    body: 'Pantau pergerakan awan hujan dengan kontrol lini masa RainViewer dari jam ke jam.',
+    title: 'Curah Hujan NASA GPM',
+    body: 'Pantau pergerakan presipitasi global tiap 30 menit dengan kontrol lini masa interaktif.',
     Icon: CloudRain,
   },
   {

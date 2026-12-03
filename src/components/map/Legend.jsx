@@ -16,11 +16,11 @@ function Legend({ layerType, compact }) {
   }, [isOpen]);
 
   const rainLevels = [
-    { color: 'bg-blue-500', label: 'Gerimis' },
-    { color: 'bg-green-500', label: 'Ringan' },
-    { color: 'bg-yellow-500', label: 'Sedang' },
-    { color: 'bg-red-500', label: 'Lebat' },
-    { color: 'bg-fuchsia-600', label: 'Ekstrim / Es' },
+    { color: 'bg-emerald-600', label: 'Ringan (0.1+ mm/jam)' },
+    { color: 'bg-yellow-400', label: 'Sedang (1+ mm/jam)' },
+    { color: 'bg-orange-500', label: 'Cukup Lebat (3+ mm/jam)' },
+    { color: 'bg-red-500', label: 'Lebat (6+ mm/jam)' },
+    { color: 'bg-purple-600', label: 'Ekstrim (10+ mm/jam)' },
   ];
 
   const cloudLevels = [
@@ -31,7 +31,7 @@ function Legend({ layerType, compact }) {
     { color: 'bg-red-500', label: 'Puncak Badai' },
   ];
 
-  const title = layerType === 'satellite' ? 'Suhu & Jenis Awan' : 'Intensitas Hujan';
+  const title = layerType === 'satellite' ? 'Suhu & Jenis Awan' : 'Curah Hujan (NASA GPM)';
   const levels = layerType === 'satellite' ? cloudLevels : rainLevels;
 
   if (compact) {

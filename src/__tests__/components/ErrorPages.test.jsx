@@ -68,7 +68,7 @@ describe('SkyRadar custom error pages & ErrorBoundary', () => {
   });
 
   it('catches runtime crashes inside ErrorBoundary and renders unified UI', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => { });
 
     render(
       <ErrorBoundary showError>

@@ -5,7 +5,7 @@ import { ChevronDown } from 'lucide-react';
 const FAQ_ITEMS = [
   {
     q: 'Dari mana sumber data radar dan citra satelit SkyRadar?',
-    a: 'Radar curah hujan diambil dari API RainViewer, citra awan inframerah dari satelit Himawari-9 (NASA GIBS Band 13), dan metrik suhu, angin, serta kualitas udara dari Open-Meteo.',
+    a: 'Curah hujan diambil dari NASA GIBS GPM IMERG (interval 30 menit), citra awan inframerah dari satelit Himawari-9 (NASA GIBS Band 13), dan metrik suhu, angin, serta kualitas udara dari Open-Meteo.',
   },
   {
     q: 'Apakah saya harus membuat akun untuk memantau peta?',

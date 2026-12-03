@@ -1,16 +1,36 @@
 import { NextResponse } from 'next/server';
 import { getServerCache, setServerCache } from '@/lib/api-cache';
-import { RAINVIEWER_API } from '@/utils/constants';
+import { parseGibsDomainsXml, toUtcIsoSeconds } from '@/lib/radar-gibs';
+import {
+  NASA_GIBS_HOST,
+  NASA_GIBS_IMERG_LAYER,
+  NASA_GIBS_IMERG_MATRIX,
+} from '@/utils/constants';
 
-const RADAR_CACHE_KEY = 'rainviewer:weather-maps';
+const RADAR_CACHE_KEY = 'nasa-gibs:imerg-30m';
 const RADAR_CACHE_TTL_SEC = 300; // 5 menit
-const STALE_FALLBACK_MAX_AGE_MS = 60 * 60 * 1000; // 1 jam
+const STALE_FALLBACK_MAX_AGE_MS = 2 * 60 * 60 * 1000; // 2 jam
 
 let lastValidRadar = null;
 
 /**
- * Proxy server-side untuk RainViewer API dengan cache 5 menit dan
- * fallback data terakhir apabila upstream mengembalikan 503/timeout.
+ * Fallback timestamp statis ('default') bila metadata Domains XML kosong
+ * tetapi server NASA GIBS masih menyediakan layer default terbaru.
+ */
+function buildDefaultFrameFallback() {
+  const nowSec = Math.floor(Date.now() / 1000);
+  return [
+    {
+      time: nowSec,
+      isoTime: 'default',
+      path: `/wmts/epsg3857/best/${NASA_GIBS_IMERG_LAYER}/default/default/${NASA_GIBS_IMERG_MATRIX}`,
+    },
+  ];
+}
+
+/**
+ * Proxy server-side untuk NASA GIBS GPM IMERG 30-menit dengan cache 5 menit
+ * dan cadangan stale fallback bila upstream sedang mengalami gangguan.
  */
 export async function GET() {
   const cached = getServerCache(RADAR_CACHE_KEY);
@@ -18,9 +38,14 @@ export async function GET() {
     return NextResponse.json(cached);
   }
 
+  const nowMs = Date.now();
+  const startIso = toUtcIsoSeconds(nowMs - 24 * 60 * 60 * 1000);
+  const endIso = toUtcIsoSeconds(nowMs + 24 * 60 * 60 * 1000);
+  const domainsUrl = `${NASA_GIBS_HOST}/wmts/epsg3857/best/1.0.0/${NASA_GIBS_IMERG_LAYER}/default/${NASA_GIBS_IMERG_MATRIX}/all/${startIso}--${endIso}.xml`;
+
   try {
-    const response = await fetch(RAINVIEWER_API, {
-      headers: { Accept: 'application/json' },
+    const response = await fetch(domainsUrl, {
+      headers: { Accept: 'application/xml, text/xml' },
       cache: 'no-store',
     });
 
@@ -31,16 +56,27 @@ export async function GET() {
         });
       }
       return NextResponse.json(
-        { error: `RainViewer API request failed with status: ${response.status}` },
+        { error: `NASA GIBS IMERG request failed with status: ${response.status}` },
         { status: response.status },
       );
     }
 
-    const data = await response.json();
-    setServerCache(RADAR_CACHE_KEY, data, RADAR_CACHE_TTL_SEC);
-    lastValidRadar = { data, savedAt: Date.now() };
+    const xml = await response.text();
+    const parsedFrames = parseGibsDomainsXml(xml);
+    const frames = parsedFrames.length > 0 ? parsedFrames : buildDefaultFrameFallback();
 
-    return NextResponse.json(data);
+    const payload = {
+      provider: 'nasa-gibs-imerg',
+      host: NASA_GIBS_HOST,
+      radar: frames,
+      satellite: [],
+      generated: Math.floor(nowMs / 1000),
+    };
+
+    setServerCache(RADAR_CACHE_KEY, payload, RADAR_CACHE_TTL_SEC);
+    lastValidRadar = { data: payload, savedAt: nowMs };
+
+    return NextResponse.json(payload);
   } catch (error) {
     if (lastValidRadar && Date.now() - lastValidRadar.savedAt < STALE_FALLBACK_MAX_AGE_MS) {
       return NextResponse.json(lastValidRadar.data, {
@@ -48,7 +84,7 @@ export async function GET() {
       });
     }
     return NextResponse.json(
-      { error: error?.message || 'Gagal menghubungi server radar' },
+      { error: error?.message || 'Gagal menghubungi server curah hujan NASA GIBS' },
       { status: 502 },
     );
   }
