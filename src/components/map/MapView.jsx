@@ -1,11 +1,24 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState, useRef, useMemo } from 'react';
 import PropTypes from 'prop-types';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { Plus, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { MAP_TILES, MARKER_ICON_CONFIG, MAP_MIN_ZOOM } from '@/utils/constants';
-import RadarLayer from './RadarLayer'; // Fix for default Leaflet icon urls (webpack/Next.js import)
+import RadarLayer from './RadarLayer';
+
+const PROXY_BASE_PROVIDER = {
+  dark: 'esri-dark',
+  light: 'osm',
+  satellite: 'esri-imagery',
+};
+
+const PROXY_LABEL_PROVIDER = {
+  dark: 'esri-dark-labels',
+  satellite: 'esri-labels',
+};
+
+const BASE_TILE_ERROR_THRESHOLD = 2;
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png'; const DefaultIcon = L.icon({ iconUrl: typeof markerIcon === 'object' ? markerIcon.src : markerIcon, shadowUrl: typeof markerShadow === 'object' ? markerShadow.src : markerShadow, iconSize: MARKER_ICON_CONFIG.size, iconAnchor: MARKER_ICON_CONFIG.anchor, popupAnchor: MARKER_ICON_CONFIG.popupAnchor
 }); const bookmarkIcon = L.divIcon({
@@ -69,6 +82,57 @@ function MapEventsListener({ onStateChange, onMapClick }) { const map = useMap()
   const maxZoomLimit = mapStyle === 'satellite' ? 22 : 18;
   const safeZoom = Math.min(zoom, maxZoomLimit);
 
+  const [useBaseProxy, setUseBaseProxy] = useState(false);
+  const [useLabelProxy, setUseLabelProxy] = useState(false);
+  const baseErrorCountRef = useRef(0);
+  const labelErrorCountRef = useRef(0);
+
+  useEffect(() => {
+    setUseBaseProxy(false);
+    setUseLabelProxy(false);
+    baseErrorCountRef.current = 0;
+    labelErrorCountRef.current = 0;
+  }, [mapStyle]);
+
+  const baseTileEventHandlers = useMemo(() => ({
+    tileerror: () => {
+      if (useBaseProxy) return;
+      baseErrorCountRef.current += 1;
+      if (baseErrorCountRef.current >= BASE_TILE_ERROR_THRESHOLD) {
+        setUseBaseProxy(true);
+      }
+    },
+  }), [useBaseProxy]);
+
+  const labelTileEventHandlers = useMemo(() => ({
+    tileerror: () => {
+      if (useLabelProxy) return;
+      labelErrorCountRef.current += 1;
+      if (labelErrorCountRef.current >= BASE_TILE_ERROR_THRESHOLD) {
+        setUseLabelProxy(true);
+      }
+    },
+  }), [useLabelProxy]);
+
+  const baseTileUrl = useBaseProxy
+    ? `/api/tile?provider=${PROXY_BASE_PROVIDER[mapStyle] || 'esri-dark'}&z={z}&x={x}&y={y}`
+    : activeTile.url;
+
+  const activeLabelTile =
+    mapStyle === 'dark'
+      ? MAP_TILES.dark_label
+      : mapStyle === 'satellite'
+        ? MAP_TILES.satellite_label
+        : null;
+
+  const labelTileUrl = activeLabelTile
+    ? (useLabelProxy
+      ? `/api/tile?provider=${PROXY_LABEL_PROVIDER[mapStyle]}&z={z}&x={x}&y={y}`
+      : activeLabelTile.url)
+    : null;
+
+  const mapCanvasBg = mapStyle === 'light' ? '#eef2f6' : '#0f172a';
+
   const isAlreadySaved = selectedLocation && savedLocs?.some(loc => {
     const dLat = Math.abs(loc.lat - selectedLocation[0]);
     const dLng = Math.abs(loc.lng - selectedLocation[1]);
@@ -76,7 +140,7 @@ function MapEventsListener({ onStateChange, onMapClick }) { const map = useMap()
   });
 
   return (
-    <div className="relative w-full h-full bg-white overflow-hidden">
+    <div className="relative w-full h-full overflow-hidden" style={{ background: mapCanvasBg }}>
       <MapContainer
         center={center}
         zoom={safeZoom}
@@ -84,26 +148,29 @@ function MapEventsListener({ onStateChange, onMapClick }) { const map = useMap()
         maxZoom={maxZoomLimit}
         zoomControl={false}
         className="w-full h-full"
-        style={{ background: '#f0f0f0' }}
+        style={{ background: mapCanvasBg }}
       >
         <ChangeView center={center} zoom={safeZoom} mapStyle={mapStyle} />
         <MapEventsListener onStateChange={onMapStateChange} onMapClick={onMapClick} />
         {/* Base Map Tile */}
         <TileLayer
-          key={`base-${mapStyle}`}
-          url={activeTile.url}
+          key={`base-${mapStyle}-${useBaseProxy ? 'proxy' : 'direct'}`}
+          url={baseTileUrl}
           attribution={activeTile.attribution}
           maxNativeZoom={activeTile.maxNative}
           maxZoom={maxZoomLimit}
+          eventHandlers={baseTileEventHandlers}
         />
-        {/* Label Overlay for Satellite mode */}
-        {mapStyle === 'satellite' && (
+        {/* Label Overlay for Dark & Satellite modes */}
+        {activeLabelTile && labelTileUrl && (
           <TileLayer
-            key="satellite-label"
-            url={MAP_TILES.satellite_label.url}
-            attribution={MAP_TILES.satellite_label.attribution}
-            maxNativeZoom={MAP_TILES.satellite_label.maxNative}
-            maxZoom={22}
+            key={`${mapStyle}-label-${useLabelProxy ? 'proxy' : 'direct'}`}
+            url={labelTileUrl}
+            attribution={activeLabelTile.attribution}
+            maxNativeZoom={activeLabelTile.maxNative}
+            maxZoom={maxZoomLimit}
+            zIndex={5}
+            eventHandlers={labelTileEventHandlers}
           />
         )}
         {/* User GPS Marker */}

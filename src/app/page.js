@@ -21,7 +21,7 @@ import TimelinePlayer from '@/components/controls/TimelinePlayer';
 import SearchBar from '@/components/controls/SearchBar';
 import BookmarkMenu from '@/components/controls/BookmarkMenu';
 import AuthModal from '@/components/auth/AuthModal';
-import LandingPage from '@/components/landing/LandingPage';
+import LandingPageV2 from '@/components/landing-v2/LandingPageV2';
 import LoginPage from '@/components/auth/LoginPage';
 import RegisterPage from '@/components/auth/RegisterPage';
 import OpenMeteoCard from '@/components/controls/OpenMeteoCard';
@@ -30,7 +30,7 @@ import AlertThresholdEditor from '@/components/controls/AlertThresholdEditor';
 
 import { getRadarError, getGeoError } from '@/lib/errors';
 import { GEO_ZOOM, SEARCH_ZOOM } from '@/utils/constants';
-import { CloudRain, RefreshCw, AlertTriangle, Info, User, MapPin } from 'lucide-react';
+import { CloudRain, RefreshCw, AlertTriangle, Info, User, MapPin, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const MapView = dynamic(() => import('../components/map/MapView'), {
@@ -64,7 +64,11 @@ function Page() {
     savePrefsToCloud, handleSaveLocation, handleDeleteLocation,
     alertConfig, updateAlertConfig,
   } = useAuth();
-  const { radarData, loading: radarLoading, error: radarError, refresh } = useRadarData();
+  const { radarData, loading: radarLoading, error: radarError, refresh } = useRadarData(600000, view === 'map');
+  const radarStatusMatch = typeof radarError === 'string' ? radarError.match(/status:\s*(\d{3})/i) : null;
+  const radarErrorInfo = radarError
+    ? getRadarError(typeof radarError === 'object' ? radarError?.status : (radarStatusMatch ? Number(radarStatusMatch[1]) : null))
+    : null;
   const activeList = layerType === 'radar' ? (radarData?.radar || []) : (radarData?.satellite || []);
   const { currentIndex, isPlaying, setCurrentIndex, setIsPlaying, nextFrame, prevFrame } = useAnimation(activeList.length);
   const { location: geoLocation, error: geoError, loading: geoLoading, getMyLocation } = useGeolocation();
@@ -149,7 +153,7 @@ function Page() {
           exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.2 }}
         >
-          <LandingPage
+          <LandingPageV2
             onGuestAccess={() => setView('map')}
             onLoginClick={() => setView('login')}
             onRegisterClick={() => setView('register')}
@@ -196,21 +200,24 @@ function Page() {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
         >
-    <div className="relative w-screen h-screen overflow-hidden font-sans select-none bg-gray-50 transition-colors duration-300">
+    <div className="relative w-full h-dvh overflow-hidden font-sans bg-gray-50 dark:bg-neutral-950 transition-colors duration-300">
       {/* ============================================================ */}
       {/* LAYER 1: Top Panel (z-1100)                                  */}
-      {/* Mobile: full width minus 68px right margin for GeoLocation   */}
-      {/* Desktop: max-w-md, right margin restored                     */}
       {/* ============================================================ */}
-      <div className="absolute top-4 left-4 right-4 sm:max-w-md z-[1100] bg-white/90 dark:bg-neutral-900/90 backdrop-blur-md border border-gray-100 dark:border-neutral-800 p-2.5 sm:p-3.5 rounded-2xl shadow-lg flex flex-col gap-2 sm:gap-3 pointer-events-auto transition-colors duration-300">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <CloudRain className="w-5 h-5 text-accent-brand shrink-0" />
+      <div className="absolute top-4 left-4 right-4 sm:max-w-md z-[1100] bg-white/95 dark:bg-neutral-900/95 backdrop-blur-md border border-slate-200 dark:border-neutral-800 p-2.5 sm:p-3.5 rounded-2xl shadow-lg flex flex-col gap-2 sm:gap-3 pointer-events-auto transition-colors duration-300">
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setView('landing')}
+            aria-label="Kembali ke beranda SkyRadar"
+            className="flex items-center gap-2.5 min-h-[44px] px-2 -ml-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-neutral-800/80 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2A62F4]"
+          >
+            <CloudRain className="w-5 h-5 text-[#2A62F4] dark:text-blue-400 shrink-0" aria-hidden="true" />
             <div>
-              <h1 className="text-sm font-bold text-neutral-800 dark:text-neutral-100 tracking-tight leading-none">SkyRadar</h1>
-              <span className="text-[10px] text-neutral-400 dark:text-neutral-500 font-medium">Real-time Weather</span>
+              <h1 className="text-sm font-bold text-neutral-900 dark:text-neutral-100 tracking-tight leading-none">SkyRadar</h1>
+              <span className="text-xs text-slate-600 dark:text-neutral-300 font-medium">Pemantau Cuaca</span>
             </div>
-          </div>
+          </button>
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <AuthModal onAuthSuccess={setCurrentUser} />
@@ -233,36 +240,53 @@ function Page() {
 
       {/* ============================================================ */}
       {/* LAYER 2: Toast / Error Banners (z-1200)                      */}
-      {/* Stacked below top panel, above all controls                  */}
-      {/* Mobile: full-width, Desktop: centered                        */}
+      {/* Stacked cleanly below Top Panel                              */}
       {/* ============================================================ */}
-      {radarError && (
-        <div className="absolute top-16 left-4 right-4 mx-auto max-w-md z-[1200] flex items-center gap-3 px-3 py-2.5 bg-red-50 border border-red-200 text-red-700 rounded-2xl shadow-md pointer-events-auto">
-          <AlertTriangle className="w-5 h-5 text-red-500 shrink-0" />
-          <div className="flex flex-col gap-0.5 text-xs">
-            <span className="font-semibold">{getRadarError(typeof radarError === 'object' ? radarError?.status : null).title}</span>
-            <span className="text-red-600">{getRadarError(typeof radarError === 'object' ? radarError?.status : null).detail}</span>
-          </div>
-          <Button onClick={refresh} size="sm" className="h-10 min-w-[44px] bg-red-100 hover:bg-red-200 border border-red-300 ml-auto text-red-700 text-xs rounded-xl shrink-0">
-            {getRadarError(typeof radarError === 'object' ? radarError?.status : null).action}
-          </Button>
-        </div>
-      )}
+      {(radarErrorInfo || geoError || geoNameError) && (
+        <div className="absolute top-[134px] sm:top-[140px] left-4 right-4 sm:right-auto sm:w-full sm:max-w-md z-[1200] flex flex-col gap-2 pointer-events-none">
+          {radarErrorInfo && (
+            <div
+              role="alert"
+              className="flex items-center gap-3 px-3.5 py-2.5 bg-red-50 dark:bg-red-950/90 border border-red-300 dark:border-red-800 text-red-900 dark:text-red-100 rounded-2xl shadow-md pointer-events-auto"
+            >
+              <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0" aria-hidden="true" />
+              <div className="flex flex-col gap-0.5 text-xs">
+                <span className="font-semibold">{radarErrorInfo.title}</span>
+                <span className="text-red-800 dark:text-red-200">{radarErrorInfo.detail}</span>
+              </div>
+              <Button
+                type="button"
+                onClick={refresh}
+                size="sm"
+                className="min-h-[40px] min-w-[44px] bg-red-100 hover:bg-red-200 dark:bg-red-900/60 dark:hover:bg-red-900 border border-red-300 dark:border-red-700 ml-auto text-red-900 dark:text-red-100 text-xs font-semibold rounded-xl shrink-0 cursor-pointer"
+              >
+                {radarErrorInfo.action}
+              </Button>
+            </div>
+          )}
 
-      {geoError && (
-        <div className="absolute top-[80px] left-4 right-4 mx-auto max-w-md z-[1200] flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 text-amber-700 text-xs rounded-xl shadow-sm pointer-events-auto">
-          <Info className="w-4 h-4 text-amber-600 shrink-0" />
-          <div>
-            <span className="text-xs font-semibold">{getGeoError(geoError).title}</span>
-            <span className="text-amber-600 ml-1">{getGeoError(geoError).detail}</span>
-          </div>
-        </div>
-      )}
+          {geoError && (
+            <div
+              role="alert"
+              className="flex items-center gap-2.5 px-3.5 py-2.5 bg-amber-50 dark:bg-amber-950/90 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-100 text-xs rounded-xl shadow-sm pointer-events-auto"
+            >
+              <Info className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0" aria-hidden="true" />
+              <div>
+                <span className="font-semibold">{getGeoError(geoError).title}</span>
+                <span className="text-amber-800 dark:text-amber-200 ml-1">{getGeoError(geoError).detail}</span>
+              </div>
+            </div>
+          )}
 
-      {geoNameError && (
-        <div className="absolute top-16 left-4 right-4 mx-auto max-w-md z-[1200] flex items-center gap-2 px-3 py-2 bg-white dark:bg-neutral-900 border border-gray-100 dark:border-neutral-800 text-neutral-500 text-xs rounded-xl shadow-sm pointer-events-auto">
-          <Info className="w-3 h-3 text-neutral-400 shrink-0" />
-          <span>{geoNameError}</span>
+          {geoNameError && (
+            <div
+              role="status"
+              className="flex items-center gap-2 px-3.5 py-2 bg-white/95 dark:bg-neutral-900/95 border border-slate-200 dark:border-neutral-800 text-slate-700 dark:text-neutral-200 text-xs rounded-xl shadow-sm pointer-events-auto"
+            >
+              <Info className="w-3.5 h-3.5 text-slate-500 dark:text-neutral-400 shrink-0" aria-hidden="true" />
+              <span>{geoNameError}</span>
+            </div>
+          )}
         </div>
       )}
 
@@ -300,7 +324,7 @@ function Page() {
       </div>
 
       {/* Right Side Weather Widgets (Desktop Only) */}
-      <div className="hidden sm:flex absolute sm:top-20 sm:right-4 sm:left-auto sm:max-w-[280px] sm:max-h-[calc(100vh-160px)] sm:overflow-y-auto flex-col gap-3 pointer-events-auto z-[1100]">
+      <div className="hidden sm:flex absolute sm:top-20 sm:right-4 sm:left-auto sm:w-[292px] sm:max-h-[calc(100dvh-200px)] xl:max-h-[calc(100dvh-108px)] sm:overflow-y-auto custom-scrollbar pr-1 flex-col gap-3 pointer-events-auto z-[1100]">
         <OpenMeteoCard
           weather={weather}
           loading={weatherLoading}
@@ -324,21 +348,23 @@ function Page() {
       {/* ============================================================ */}
 
       {/* Timeline Player / Radar Loading / Satellite Status */}
-      <div className="absolute bottom-[88px] left-4 right-4 sm:bottom-4 sm:left-[300px] sm:right-4 sm:max-w-3xl z-[1100] pointer-events-auto">
+      <div className="absolute bottom-[88px] left-4 right-4 sm:bottom-4 sm:left-[296px] sm:right-4 xl:left-1/2 xl:-translate-x-1/2 xl:right-auto xl:w-full xl:max-w-xl z-[1100] pointer-events-auto">
         {radarLoading && !radarData ? (
-          <div className="flex items-center justify-center gap-3 p-4 bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 text-neutral-700 dark:text-neutral-300 text-sm rounded-2xl shadow-sm">
-            <RefreshCw className="w-5 h-5 animate-spin text-accent-brand shrink-0" />
+          <div className="flex items-center justify-center gap-3 p-4 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 text-slate-700 dark:text-neutral-200 text-sm rounded-2xl shadow-sm">
+            <RefreshCw className="w-5 h-5 animate-spin text-[#2A62F4] dark:text-blue-400 shrink-0" aria-hidden="true" />
             <span className="font-medium">Mengambil data radar cuaca terbaru...</span>
           </div>
         ) : layerType === 'satellite' ? (
-          <div className="flex items-center justify-between p-3 bg-white/95 dark:bg-neutral-900/95 backdrop-blur border border-gray-100 dark:border-neutral-800 w-full max-w-md mx-auto rounded-2xl shadow-md transition-colors duration-300">
-            <div className="flex items-center gap-3">
-              <span className="relative flex h-2.5 w-2.5">
-                <span className="inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+          <div className="flex items-center justify-between gap-3 px-4 py-3 bg-white/95 dark:bg-neutral-900/95 backdrop-blur border border-slate-200 dark:border-neutral-800 w-full max-w-md mx-auto rounded-2xl shadow-md transition-colors duration-300">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500 shrink-0" aria-hidden="true" />
+              <span className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+                Citra Awan Satelit Aktif
               </span>
-              <span className="text-xs font-semibold text-neutral-800 dark:text-neutral-200">Satelit Himawari-9 Aktif</span>
             </div>
-            <span className="text-xs text-neutral-400 dark:text-neutral-300 bg-gray-50/80 dark:bg-neutral-800/80 border border-gray-100 dark:border-neutral-750 px-2 py-1 rounded-lg">NASA GIBS (IR Clean)</span>
+            <span className="text-xs font-medium text-slate-700 dark:text-neutral-300 bg-slate-100 dark:bg-neutral-800 border border-slate-200 dark:border-neutral-700 px-2.5 py-1 rounded-lg">
+              Pembaruan Berkala
+            </span>
           </div>
         ) : (
           <TimelinePlayer
@@ -355,39 +381,40 @@ function Page() {
 
       {/* MOBILE: compact horizontal bar */}
       <div className="sm:hidden absolute bottom-4 left-4 right-4 z-[1100] pointer-events-auto">
-        <div className="grid grid-cols-5 gap-1.5 p-2 bg-white/95 dark:bg-neutral-900/95 border border-gray-100 dark:border-neutral-800 rounded-2xl shadow-md place-items-center">
+        <div className="grid grid-cols-5 gap-1.5 p-2 bg-white/95 dark:bg-neutral-900/95 border border-slate-200 dark:border-neutral-800 rounded-2xl shadow-md place-items-center">
           <Legend layerType={layerType} compact />
           <LayerToggle compact />
           <button
+            type="button"
             onClick={() => {
               setActiveMobileTab('weather');
               setMobileMenuOpen(true);
             }}
-            className={`flex items-center justify-center w-11 h-11 rounded-xl transition-all duration-150 active:scale-90 ${
+            aria-label="Buka info cuaca"
+            className={`flex items-center justify-center w-11 h-11 rounded-xl transition-all duration-150 active:scale-90 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2A62F4] ${
               mobileMenuOpen && activeMobileTab === 'weather'
-                ? 'bg-accent-brand/10 text-accent-brand'
-                : 'text-neutral-500 dark:text-neutral-400 hover:bg-gray-100 dark:hover:bg-neutral-800'
+                ? 'bg-blue-50 dark:bg-blue-500/15 text-[#2A62F4] dark:text-blue-400'
+                : 'text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-neutral-800'
             }`}
             title="Info Cuaca"
           >
-            <CloudRain className="w-5 h-5" />
+            <CloudRain className="w-5 h-5" aria-hidden="true" />
           </button>
           <button
+            type="button"
             onClick={() => {
               setActiveMobileTab('settings');
               setMobileMenuOpen(true);
             }}
-            className={`flex items-center justify-center w-11 h-11 rounded-xl transition-all duration-150 active:scale-90 ${
+            aria-label="Buka pengaturan peta"
+            className={`flex items-center justify-center w-11 h-11 rounded-xl transition-all duration-150 active:scale-90 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2A62F4] ${
               mobileMenuOpen && activeMobileTab === 'settings'
-                ? 'bg-accent-brand/10 text-accent-brand'
-                : 'text-neutral-500 dark:text-neutral-400 hover:bg-gray-100 dark:hover:bg-neutral-800'
+                ? 'bg-blue-50 dark:bg-blue-500/15 text-[#2A62F4] dark:text-blue-400'
+                : 'text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-neutral-800'
             }`}
             title="Pengaturan Peta"
           >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
+            <Settings className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -412,10 +439,11 @@ function Page() {
             {activeMobileTab === 'weather' ? 'Info Cuaca' : 'Pengaturan Peta'}
           </h2>
           <Button
+            type="button"
             onClick={() => setMobileMenuOpen(false)}
             variant="ghost"
             size="sm"
-            className="h-9 min-w-[60px] px-3 rounded-xl text-neutral-500 hover:text-neutral-700 active:scale-95 transition-all duration-155"
+            className="min-h-[44px] min-w-[60px] px-3 rounded-xl text-slate-700 dark:text-neutral-200 hover:text-neutral-900 dark:hover:text-white active:scale-95 transition-all duration-155"
           >
             Tutup
           </Button>
@@ -449,20 +477,20 @@ function Page() {
           {activeMobileTab === 'settings' && (
             <div className="flex flex-col gap-4.5 pb-4">
               <div className="flex flex-col gap-1.5">
-                <span className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">Gaya Peta</span>
+                <span className="text-xs font-semibold text-slate-700 dark:text-neutral-200">Gaya Peta</span>
                 <MapStyleSelector />
               </div>
               <div className="flex flex-col gap-1.5">
-                <span className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">Skema Warna Radar</span>
+                <span className="text-xs font-semibold text-slate-700 dark:text-neutral-200">Skema Warna Radar</span>
                 <ColorSchemePicker inline />
               </div>
               <div className="flex flex-col gap-1.5">
-                <span className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">Transparansi Lapisan</span>
+                <span className="text-xs font-semibold text-slate-700 dark:text-neutral-200">Transparansi Lapisan</span>
                 <OpacitySlider />
               </div>
               {currentUser && (
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">Konfigurasi Peringatan Cuaca</span>
+                  <span className="text-xs font-semibold text-slate-700 dark:text-neutral-200">Konfigurasi Peringatan Cuaca</span>
                   <AlertThresholdEditor alertConfig={alertConfig} onSave={updateAlertConfig} />
                 </div>
               )}
@@ -471,18 +499,18 @@ function Page() {
         </div>
       </div>
 
-      {/* DESKTOP: vertical panel */}
-      <div className="hidden sm:flex absolute bottom-4 left-4 sm:right-auto sm:max-w-[280px] z-[1100] flex-col gap-2.5 pointer-events-auto">
+      {/* DESKTOP: unified bottom-left control dock */}
+      <div className="hidden sm:flex absolute bottom-4 left-4 w-[268px] z-[1100] flex-col gap-2 pointer-events-auto">
         <Legend layerType={layerType} />
-        <div className="flex flex-wrap items-center gap-2">
-          <MapStyleSelector />
-          <LayerToggle />
-          <ColorSchemePicker />
+        <div className="flex flex-col gap-2.5 p-3 bg-white/95 dark:bg-neutral-900/95 backdrop-blur border border-slate-200 dark:border-neutral-800 rounded-2xl shadow-lg transition-colors duration-300">
+          <LayerToggle embedded />
+          <MapStyleSelector embedded />
+          <ColorSchemePicker embedded />
+          <OpacitySlider embedded />
           {currentUser && (
             <AlertThresholdEditor alertConfig={alertConfig} onSave={updateAlertConfig} />
           )}
         </div>
-        <OpacitySlider />
       </div>
     </div>
         </motion.div>

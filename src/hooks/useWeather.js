@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { getClientCache, setClientCache } from '@/lib/client-cache';
 
 const DEBOUNCE_MS = 500;
@@ -8,8 +8,13 @@ export function useWeather(latitude, longitude) {
   const [weather, setWeather] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
   const abortRef = useRef(null);
   const timerRef = useRef(null);
+
+  const retry = useCallback(() => {
+    setRetryCount((prev) => prev + 1);
+  }, []);
 
   useEffect(() => {
     if (latitude == null || longitude == null) return;
@@ -21,12 +26,14 @@ export function useWeather(latitude, longitude) {
 
     const normLon = ((longitude + 180) % 360 + 360) % 360 - 180;
     const cacheKey = `weather:${latitude.toFixed(2)},${normLon.toFixed(2)}`;
-    const cached = getClientCache(cacheKey);
-    if (cached) {
-      setWeather(cached);
-      setLoading(false);
-      setError(null);
-      return;
+    if (retryCount === 0) {
+      const cached = getClientCache(cacheKey);
+      if (cached) {
+        setWeather(cached);
+        setLoading(false);
+        setError(null);
+        return;
+      }
     }
 
     setLoading(true);
@@ -57,7 +64,7 @@ export function useWeather(latitude, longitude) {
       clearTimeout(timerRef.current);
       controller.abort();
     };
-  }, [latitude, longitude]);
+  }, [latitude, longitude, retryCount]);
 
-  return { weather, loading, error };
+  return { weather, loading, error, retry };
 }

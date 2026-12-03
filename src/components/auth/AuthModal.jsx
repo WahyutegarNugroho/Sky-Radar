@@ -2,9 +2,11 @@ import React, { useState, useCallback, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { authClient } from '@/lib/auth-client';
 import { useAuthForm } from '@/hooks/useAuthForm';
+import { getAuthError } from '@/lib/errors';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { LogIn, LogOut, User, Loader2, Mail, Lock, ShieldAlert } from 'lucide-react';
+import AuthField from './AuthField';
 
 function AuthModal({ onAuthSuccess }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -48,24 +50,29 @@ function AuthModal({ onAuthSuccess }) {
 
   if (user) {
     return (
-      <div className="flex items-center gap-3 bg-white border border-gray-100 dark:bg-neutral-900 dark:border-neutral-800 rounded-xl shadow-sm pointer-events-auto overflow-hidden transition-colors duration-300">
+      <div className="flex items-center gap-2 bg-white border border-slate-200 dark:bg-neutral-900 dark:border-neutral-800 rounded-xl shadow-sm pointer-events-auto overflow-hidden transition-colors duration-300">
         <div className="flex items-center gap-2 pl-3 pr-1">
-          <div className="w-6 h-6 bg-accent-brand/10 border border-accent-brand/20 flex items-center justify-center text-accent-brand rounded-lg">
-            <User className="w-3.5 h-3.5" />
+          <div className="w-7 h-7 bg-accent-brand/10 border border-accent-brand/20 flex items-center justify-center text-accent-brand rounded-lg">
+            <User className="w-3.5 h-3.5" aria-hidden="true" />
           </div>
-          <span className="text-xs font-medium text-neutral-800 dark:text-neutral-200 line-clamp-1 max-w-[100px]">{user.name}</span>
+          <span className="text-xs font-medium text-neutral-800 dark:text-neutral-200 line-clamp-1 max-w-[100px]">
+            {user.name}
+          </span>
         </div>
         <Button
+          type="button"
           onClick={handleLogout}
           disabled={logoutLoading}
+          aria-label="Keluar dari akun"
+          title="Keluar dari akun"
           size="sm"
           variant="ghost"
-          className="h-8 px-2.5 text-neutral-500 dark:text-neutral-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 shrink-0"
+          className="min-h-[44px] min-w-[44px] px-2.5 text-slate-600 dark:text-neutral-300 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 shrink-0 rounded-none rounded-r-xl"
         >
           {logoutLoading ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
           ) : (
-            <LogOut className="w-3.5 h-3.5" />
+            <LogOut className="w-4 h-4" aria-hidden="true" />
           )}
         </Button>
       </div>
@@ -76,40 +83,49 @@ function AuthModal({ onAuthSuccess }) {
     <Dialog open={isOpen} onOpenChange={(open) => { setIsOpen(open); form.reset(); }}>
       <DialogTrigger asChild>
         <Button
+          type="button"
           onClick={() => setIsOpen(true)}
           size="sm"
-          className="bg-accent-brand hover:brightness-110 text-white h-11 px-4 font-medium text-xs pointer-events-auto rounded-xl shadow-sm"
+          className="bg-[#2A62F4] hover:bg-[#1E50D8] text-white h-11 px-4 font-semibold text-xs pointer-events-auto rounded-xl shadow-sm"
         >
-          <LogIn className="w-3.5 h-3.5" />
-          Masuk
+          <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Masuk</span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-sm p-6 bg-white dark:bg-neutral-900 border border-gray-100 dark:border-neutral-800 text-neutral-800 dark:text-neutral-100 transition-colors duration-300">
+      <DialogContent className="sm:max-w-sm p-6 bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 text-[#0B1424] dark:text-neutral-100 transition-colors duration-300">
         <DialogHeader>
-          <DialogTitle className="text-base font-semibold text-neutral-800 dark:text-neutral-100">
-            {form.isSignUp ? 'Daftar Baru' : 'Masuk ke SkyRadar'}
+          <DialogTitle className="text-lg font-bold text-[#0B1424] dark:text-neutral-100">
+            {form.isSignUp ? 'Buat Akun SkyRadar' : 'Masuk ke SkyRadar'}
           </DialogTitle>
         </DialogHeader>
 
-        <div className="flex p-1 bg-gray-50 dark:bg-neutral-950 border border-gray-100 dark:border-neutral-800 w-full rounded-xl transition-colors duration-300">
+        <div
+          role="tablist"
+          aria-label="Mode autentikasi"
+          className="grid grid-cols-2 p-1 bg-slate-100 dark:bg-neutral-950 border border-slate-200 dark:border-neutral-800 w-full rounded-xl transition-colors duration-300"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={!form.isSignUp}
             onClick={() => { form.setIsSignUp(false); form.reset(); }}
-            className={`flex-1 py-2 text-xs font-medium transition-all duration-300 rounded-lg ${
+            className={`min-h-[44px] px-3 text-sm font-semibold transition-colors rounded-lg cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2A62F4] ${
               !form.isSignUp
-                ? 'bg-white dark:bg-neutral-800 text-neutral-800 dark:text-neutral-100 border border-gray-200 dark:border-neutral-700 shadow-sm'
-                : 'text-neutral-400 dark:text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300'
+                ? 'bg-white dark:bg-neutral-800 text-[#0B1424] dark:text-neutral-100 border border-slate-200 dark:border-neutral-700 shadow-sm'
+                : 'text-slate-600 dark:text-neutral-300 hover:text-[#0B1424] dark:hover:text-white'
             }`}
           >
-            Masuk ke Akun
+            Masuk
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={form.isSignUp}
             onClick={() => { form.setIsSignUp(true); form.reset(); }}
-            className={`flex-1 py-2 text-xs font-medium transition-all duration-300 rounded-lg ${
+            className={`min-h-[44px] px-3 text-sm font-semibold transition-colors rounded-lg cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2A62F4] ${
               form.isSignUp
-                ? 'bg-white dark:bg-neutral-800 text-neutral-800 dark:text-neutral-100 border border-gray-200 dark:border-neutral-700 shadow-sm'
-                : 'text-neutral-400 dark:text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300'
+                ? 'bg-white dark:bg-neutral-800 text-[#0B1424] dark:text-neutral-100 border border-slate-200 dark:border-neutral-700 shadow-sm'
+                : 'text-slate-600 dark:text-neutral-300 hover:text-[#0B1424] dark:hover:text-white'
             }`}
           >
             Daftar Baru
@@ -117,66 +133,75 @@ function AuthModal({ onAuthSuccess }) {
         </div>
 
         {form.error && (
-          <div className="flex items-center gap-2.5 p-3 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/30 text-red-700 dark:text-red-400 text-xs rounded-xl">
-            <ShieldAlert className="w-4 h-4 text-red-500 shrink-0" />
-            <span>{form.error}</span>
+          <div
+            role="alert"
+            aria-live="polite"
+            className="flex items-start gap-2.5 p-3 bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-900/50 text-red-900 dark:text-red-300 text-sm rounded-xl"
+          >
+            <ShieldAlert className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>{getAuthError(form.error)}</span>
           </div>
         )}
 
-        <form onSubmit={form.handleSubmit} className="flex flex-col gap-3">
+        <form onSubmit={form.handleSubmit} className="flex flex-col gap-3.5">
           {form.isSignUp && (
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs text-neutral-400 dark:text-neutral-500 font-medium">Nama Lengkap</label>
-              <div className="flex items-center gap-2.5 px-3 py-2.5 bg-gray-50 dark:bg-neutral-950 border border-gray-200 dark:border-neutral-800 focus-within:border-accent-brand/50 transition-colors rounded-xl">
-                <User className="w-4 h-4 text-neutral-400 dark:text-neutral-500 shrink-0" />
-                <input
-                  type="text"
-                  required
-                  placeholder="Nama lengkap Anda..."
-                  value={form.name}
-                  onChange={(e) => form.setName(e.target.value)}
-                  className="bg-transparent border-none outline-none text-xs w-full text-neutral-800 dark:text-neutral-100 placeholder-neutral-400 dark:placeholder-neutral-600"
-                />
-              </div>
-            </div>
+            <AuthField
+              id="modal-name"
+              name="name"
+              label="Nama Lengkap"
+              type="text"
+              autoComplete="name"
+              placeholder="Masukkan nama lengkap"
+              value={form.name}
+              onChange={(e) => form.setName(e.target.value)}
+              icon={User}
+              hasError={Boolean(form.error)}
+              theme="auto"
+            />
           )}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs text-neutral-400 dark:text-neutral-500 font-medium">Alamat Email</label>
-            <div className="flex items-center gap-2.5 px-3 py-2.5 bg-gray-50 dark:bg-neutral-950 border border-gray-200 dark:border-neutral-800 focus-within:border-accent-brand/50 transition-colors rounded-xl">
-              <Mail className="w-4 h-4 text-neutral-400 dark:text-neutral-500 shrink-0" />
-              <input
-                type="email"
-                required
-                placeholder="email@anda.com"
-                value={form.email}
-                onChange={(e) => form.setEmail(e.target.value)}
-                className="bg-transparent border-none outline-none text-xs w-full text-neutral-800 dark:text-neutral-100 placeholder-neutral-400 dark:placeholder-neutral-600"
-              />
-            </div>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs text-neutral-400 dark:text-neutral-500 font-medium">Password</label>
-            <div className="flex items-center gap-2.5 px-3 py-2.5 bg-gray-50 dark:bg-neutral-950 border border-gray-200 dark:border-neutral-800 focus-within:border-accent-brand/50 transition-colors rounded-xl">
-              <Lock className="w-4 h-4 text-neutral-400 dark:text-neutral-500 shrink-0" />
-              <input
-                type="password"
-                required
-                placeholder="Minimal 6 karakter..."
-                value={form.password}
-                onChange={(e) => form.setPassword(e.target.value)}
-                className="bg-transparent border-none outline-none text-xs w-full text-neutral-800 dark:text-neutral-100 placeholder-neutral-400 dark:placeholder-neutral-600"
-              />
-            </div>
-          </div>
+
+          <AuthField
+            id="modal-email"
+            name="email"
+            label="Alamat Email"
+            type="email"
+            autoComplete="email"
+            placeholder="nama@contoh.com"
+            value={form.email}
+            onChange={(e) => form.setEmail(e.target.value)}
+            icon={Mail}
+            hasError={Boolean(form.error)}
+            theme="auto"
+          />
+
+          <AuthField
+            id="modal-password"
+            name="password"
+            label="Kata Sandi"
+            type="password"
+            autoComplete={form.isSignUp ? 'new-password' : 'current-password'}
+            minLength={form.isSignUp ? 8 : undefined}
+            placeholder={form.isSignUp ? 'Minimal 8 karakter' : 'Masukkan kata sandi'}
+            helperText={form.isSignUp ? 'Gunakan minimal 8 karakter.' : null}
+            value={form.password}
+            onChange={(e) => form.setPassword(e.target.value)}
+            icon={Lock}
+            hasError={Boolean(form.error)}
+            theme="auto"
+          />
+
           <Button
             type="submit"
             disabled={form.loading}
-            className="w-full bg-accent-brand hover:brightness-110 text-white h-10 font-medium text-xs mt-2 rounded-xl"
+            className="w-full bg-[#2A62F4] hover:bg-[#1E50D8] text-white h-11 font-semibold text-sm mt-1 rounded-xl flex items-center justify-center gap-2 cursor-pointer"
           >
             {form.loading ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                <span>Memproses...</span>
+              </>
             ) : (
-              form.isSignUp ? 'Daftar' : 'Masuk'
+              <span>{form.isSignUp ? 'Daftar' : 'Masuk'}</span>
             )}
           </Button>
         </form>

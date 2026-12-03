@@ -6,11 +6,12 @@ import { fetchRadarData } from '@/utils/api';
  * Refreshes data every 10 minutes by default.
  *
  * @param {number} refreshInterval - Auto refresh interval in ms (default 10 minutes)
- * @returns {{ radarData: { host: string, radar: Array, generated: number } | null, loading: boolean, error: Error | null, refresh: Function }}
+ * @param {boolean} enabled - Only fetch when enabled (e.g. map view is active)
+ * @returns {{ radarData: { host: string, radar: Array, generated: number } | null, loading: boolean, error: string | null, refresh: Function }}
  */
-export function useRadarData(refreshInterval = 600000) {
+export function useRadarData(refreshInterval = 600000, enabled = true) {
   const [radarData, setRadarData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(enabled));
   const [error, setError] = useState(null);
 
   const loadData = useCallback(async () => {
@@ -27,13 +28,18 @@ export function useRadarData(refreshInterval = 600000) {
   }, []);
 
   useEffect(() => {
+    if (!enabled) {
+      setLoading(false);
+      return undefined;
+    }
+
     loadData();
     // ponytail: fixed refreshInterval, no error backoff. Add exponential backoff (double interval on fail) + document.visibilitychange refetch when needed.
     const intervalId = setInterval(() => {
       loadData();
     }, refreshInterval);
     return () => clearInterval(intervalId);
-  }, [loadData, refreshInterval]);
+  }, [loadData, refreshInterval, enabled]);
 
   return { radarData, loading, error, refresh: loadData };
 }

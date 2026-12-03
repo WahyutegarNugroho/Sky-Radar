@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import PropTypes from 'prop-types';
-import { Loader2, AlertCircle } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AlertCircle } from 'lucide-react';
+import { motion } from 'framer-motion';
 import WeatherMinimized from './WeatherMinimized';
 import WeatherExpanded from './WeatherExpanded';
 import WeatherChart from './WeatherChart';
@@ -9,18 +9,13 @@ import WeatherDaily from './WeatherDaily';
 import HourlyTrendChart from './HourlyTrendChart';
 import { getWeatherError } from '@/lib/errors';
 import { WEATHER_THRESHOLDS } from '@/utils/constants';
-
-function getTheme(code) {
-  if (code === 0 || code === 1) return { border: 'border-amber-300', bg: 'from-amber-500/[0.03]' };
-  if ((code >= 51 && code <= 65) || (code >= 80 && code <= 82)) return { border: 'border-sky-500/30', bg: 'from-sky-500/[0.03]' };
-  if (code >= 95) return { border: 'border-violet-500/30', bg: 'from-violet-500/[0.03]' };
-  return { border: 'border-gray-200 dark:border-neutral-800/50', bg: 'from-blue-700/[0.03]' };
-}
+import { getWeatherCardTheme } from './weather-theme';
 
 function WeatherCard({ weather, loading, error, latitude, longitude, locationName, customThresholds, onClose }) {
   const [isMinimized, setIsMinimized] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
   const [currentTime, setCurrentTime] = useState('');
+  const [forecastTab, setForecastTab] = useState('hourly');
   const thresholds = customThresholds || WEATHER_THRESHOLDS;
   useEffect(() => {
     const check = () => {
@@ -96,13 +91,64 @@ function WeatherCard({ weather, loading, error, latitude, longitude, locationNam
 
   const alerts = [];
   if (weather.wind_speed_10m > thresholds.highWind) {
-    alerts.push(`Angin Kencang (${Math.round(weather.wind_speed_10m)} km/h)`);
+    alerts.push(`Angin Kencang (${Math.round(weather.wind_speed_10m)} km/jam)`);
   }
   if (weather.precipitation > thresholds.heavyRain) {
     alerts.push(`Hujan Lebat (${weather.precipitation} mm)`);
   }
 
-  const theme = getTheme(weather.weather_code);
+  const theme = getWeatherCardTheme(weather.weather_code);
+  const hasHourly = Boolean(weather.hourly && weather.hourly.length > 0);
+  const activeTab = hasHourly ? forecastTab : 'daily';
+
+  const forecastSection = (
+    <div className="flex flex-col gap-3">
+      {hasHourly && (
+        <div
+          role="tablist"
+          aria-label="Pilihan rentang prakiraan"
+          className="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-neutral-800/80 border border-slate-200 dark:border-neutral-700 rounded-xl"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'hourly'}
+            onClick={() => setForecastTab('hourly')}
+            className={`min-h-[36px] px-2.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2A62F4] ${
+              activeTab === 'hourly'
+                ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm'
+                : 'text-slate-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white'
+            }`}
+          >
+            24 Jam
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'daily'}
+            onClick={() => setForecastTab('daily')}
+            className={`min-h-[36px] px-2.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2A62F4] ${
+              activeTab === 'daily'
+                ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm'
+                : 'text-slate-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white'
+            }`}
+          >
+            7 Hari
+          </button>
+        </div>
+      )}
+
+      {activeTab === 'hourly' && hasHourly ? (
+        <HourlyTrendChart hourly={weather.hourly} />
+      ) : (
+        <div className="flex flex-col gap-3">
+          <WeatherChart daily={weather.daily} />
+          <hr className="border-slate-200 dark:border-neutral-800/80" />
+          <WeatherDaily daily={weather.daily} />
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <>
@@ -119,18 +165,14 @@ function WeatherCard({ weather, loading, error, latitude, longitude, locationNam
             onMinimize={handleMinimize}
             onClose={onClose}
           />
-          {weather.hourly && <HourlyTrendChart hourly={weather.hourly} />}
-          <hr className="border-gray-100 dark:border-neutral-800/80" />
-          <WeatherChart daily={weather.daily} />
-          <hr className="border-gray-100 dark:border-neutral-800/80" />
-          <WeatherDaily daily={weather.daily} />
+          {forecastSection}
         </div>
       ) : (
         <motion.div
           key="expanded"
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
-          className={`flex flex-col gap-3.5 p-4 bg-white border ${theme.border} dark:bg-neutral-900 dark:border-neutral-800 rounded-2xl shadow-xl w-full sm:max-w-[280px] bg-gradient-to-b ${theme.bg} to-transparent transition-colors duration-300 pointer-events-auto`}
+          className={`flex flex-col gap-3.5 p-4 bg-white border ${theme.border} dark:bg-neutral-900 dark:border-neutral-800 rounded-2xl shadow-xl w-full sm:max-w-[292px] bg-gradient-to-b ${theme.bg} to-transparent transition-colors duration-300 pointer-events-auto`}
         >
           <WeatherExpanded
             weather={weather}
@@ -140,11 +182,7 @@ function WeatherCard({ weather, loading, error, latitude, longitude, locationNam
             alerts={alerts}
             onMinimize={handleMinimize}
           />
-          {weather.hourly && <HourlyTrendChart hourly={weather.hourly} />}
-          <hr className="border-gray-100 dark:border-neutral-800/80" />
-          <WeatherChart daily={weather.daily} />
-          <hr className="border-gray-100 dark:border-neutral-800/80" />
-          <WeatherDaily daily={weather.daily} />
+          {forecastSection}
         </motion.div>
       )}
     </>
