@@ -14,8 +14,29 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Check configured secrets
+        id: check
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          KEEP_ALIVE_URL: ${{ secrets.KEEP_ALIVE_URL }}
+        run: |
+          HAS_DB="false"
+          HAS_URL="false"
+          if [ -n "$DATABASE_URL" ]; then
+            HAS_DB="true"
+          fi
+          if [ -n "$KEEP_ALIVE_URL" ]; then
+            HAS_URL="true"
+          fi
+          echo "has_db=$HAS_DB" >> "$GITHUB_OUTPUT"
+          echo "has_url=$HAS_URL" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_DB" = "false" ] && [ "$HAS_URL" = "false" ]; then
+            echo "ERROR: Set minimal satu secret di GitHub Repository Secrets: DATABASE_URL atau KEEP_ALIVE_URL."
+            exit 1
+          fi
+
       - name: Ping via deployed /api/keep-alive endpoint
-        if: ${{ secrets.KEEP_ALIVE_URL != '' }}
+        if: steps.check.outputs.has_url == 'true'
         env:
           KEEP_ALIVE_URL: ${{ secrets.KEEP_ALIVE_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
@@ -28,21 +49,21 @@ jobs:
           echo ""
 
       - name: Setup Node.js for direct DB ping
-        if: ${{ secrets.DATABASE_URL != '' }}
+        if: steps.check.outputs.has_db == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
       - name: Setup pnpm
-        if: ${{ secrets.DATABASE_URL != '' }}
+        if: steps.check.outputs.has_db == 'true'
         uses: pnpm/action-setup@v4
 
       - name: Install production dependencies
-        if: ${{ secrets.DATABASE_URL != '' }}
+        if: steps.check.outputs.has_db == 'true'
         run: pnpm install --prod --frozen-lockfile --ignore-scripts
 
       - name: Ping PostgreSQL directly (SELECT 1)
-        if: ${{ secrets.DATABASE_URL != '' }}
+        if: steps.check.outputs.has_db == 'true'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
@@ -60,9 +81,3 @@ jobs:
               process.exit(1);
             });
           '
-
-      - name: Validate keep-alive secret is configured
-        if: ${{ secrets.KEEP_ALIVE_URL == '' && secrets.DATABASE_URL == '' }}
-        run: |
-          echo "ERROR: Set minimal satu secret di GitHub Repository Secrets: DATABASE_URL atau KEEP_ALIVE_URL."
-          exit 1
