@@ -1,4 +1,3 @@
-import React from 'react';
 import PropTypes from 'prop-types';
 import LandingHeaderV2 from './LandingHeaderV2';
 import HeroSectionV2 from './HeroSectionV2';

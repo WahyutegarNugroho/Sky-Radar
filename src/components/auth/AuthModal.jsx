@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import { authClient } from '@/lib/auth-client';
 import { useAuthForm } from '@/hooks/useAuthForm';
@@ -22,9 +22,12 @@ function AuthModal({ onAuthSuccess }) {
       resetRef.current?.();
     }
   }, [onAuthSuccess]));
-  resetRef.current = form.reset;
 
-  React.useEffect(() => {
+  useEffect(() => {
+    resetRef.current = form.reset;
+  }, [form.reset]);
+
+  useEffect(() => {
     async function checkSession() {
       const session = await authClient.getSession();
       if (session?.data?.user) {

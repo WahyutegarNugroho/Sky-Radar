@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
 import PropTypes from 'prop-types';
 import { AlertCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -11,28 +11,29 @@ import { getWeatherError } from '@/lib/errors';
 import { WEATHER_THRESHOLDS } from '@/utils/constants';
 import { getWeatherCardTheme } from './weather-theme';
 
+const subscribeViewport = (callback) => {
+  window.addEventListener('resize', callback);
+  return () => window.removeEventListener('resize', callback);
+};
+
 function WeatherCard({ weather, loading, error, latitude, longitude, locationName, customThresholds, onClose }) {
-  const [isMinimized, setIsMinimized] = useState(true);
-  const [isMobile, setIsMobile] = useState(false);
+  const coordKey = `${latitude},${longitude}`;
+  const isMobile = useSyncExternalStore(
+    subscribeViewport,
+    () => window.innerWidth < 640,
+    () => false,
+  );
+  const [minimizedOverride, setMinimizedOverride] = useState(null);
   const [currentTime, setCurrentTime] = useState('');
   const [forecastTab, setForecastTab] = useState('hourly');
   const thresholds = customThresholds || WEATHER_THRESHOLDS;
-  useEffect(() => {
-    const check = () => {
-      const mobile = window.innerWidth < 640;
-      setIsMobile(mobile);
-      if (!mobile) {
-        setIsMinimized(false);
-      }
-    };
-    check();
-    window.addEventListener('resize', check);
-    return () => window.removeEventListener('resize', check);
-  }, []);
 
-  useEffect(() => {
-    setIsMinimized(false);
-  }, [latitude, longitude]);
+  const isMinimized =
+    minimizedOverride === null
+      ? isMobile
+      : minimizedOverride.key === coordKey
+        ? minimizedOverride.value
+        : false;
 
   useEffect(() => {
     const offsetSeconds = weather?.utcOffsetSeconds;
@@ -42,13 +43,22 @@ function WeatherCard({ weather, loading, error, latitude, longitude, locationNam
       const targetTime = new Date(systemUtc + offsetSeconds * 1000);
       setCurrentTime(targetTime.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
     };
-    updateTime();
+    const initTimer = setTimeout(updateTime, 0);
     const timer = setInterval(updateTime, 30000);
-    return () => clearInterval(timer);
+    return () => {
+      clearTimeout(initTimer);
+      clearInterval(timer);
+    };
   }, [weather?.utcOffsetSeconds]);
 
-  const handleMinimize = useCallback(() => setIsMinimized(true), []);
-  const handleExpand = useCallback(() => setIsMinimized(false), []);
+  const handleMinimize = useCallback(
+    () => setMinimizedOverride({ key: coordKey, value: true }),
+    [coordKey],
+  );
+  const handleExpand = useCallback(
+    () => setMinimizedOverride({ key: coordKey, value: false }),
+    [coordKey],
+  );
 
   if (loading) {
     return (

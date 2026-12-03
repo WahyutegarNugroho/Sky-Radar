@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import { HERO_WIDGET_CARDS } from './weatherScenes';
 import HeroWidgetCard from './HeroWidgetCard';
@@ -115,7 +115,10 @@ function HeroWidgetCarousel({ autoplay = true, delay = AUTOPLAY_DELAY_MS }) {
   const slotRefs = useRef([]);
   const apiRef = useRef(null);
   const settingsRef = useRef({ autoplay, delay });
-  settingsRef.current = { autoplay, delay };
+
+  useEffect(() => {
+    settingsRef.current = { autoplay, delay };
+  }, [autoplay, delay]);
 
   const [centerCardId, setCenterCardId] = useState(HERO_WIDGET_CARDS[CENTER_SLOT].id);
 

@@ -1,10 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { useAuthForm } from '@/hooks/useAuthForm';
 import { Mail, Lock, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import AuthField from './AuthField';
 import AuthPageShell from './AuthPageShell';
+
+const ENABLE_DEMO_LOGIN =
+  process.env.NODE_ENV !== 'production' ||
+  process.env.NEXT_PUBLIC_ENABLE_DEMO_LOGIN === 'true';
 
 function LoginPage({ onAuthSuccess, onBack, onRegisterClick, onGuestAccess }) {
   const [demoFilled, setDemoFilled] = useState(false);
@@ -19,6 +23,7 @@ function LoginPage({ onAuthSuccess, onBack, onRegisterClick, onGuestAccess }) {
   }, [setIsSignUp]);
 
   const handleDemoLogin = () => {
+    if (!ENABLE_DEMO_LOGIN) return;
     setEmail('demo@skyradar.com');
     setPassword('demopassword123');
     setIsSignUp(false);
@@ -74,13 +79,15 @@ function LoginPage({ onAuthSuccess, onBack, onRegisterClick, onGuestAccess }) {
           icon={Lock}
           hasError={Boolean(form.error)}
           rightAction={
-            <button
-              type="button"
-              onClick={handleDemoLogin}
-              className="min-h-[44px] -my-2 px-2 -mr-2 inline-flex items-center text-sm font-medium text-[#1D4ED8] hover:text-[#1E40AF] underline-offset-4 hover:underline rounded-lg cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2A62F4]"
-            >
-              Isi Akun Demo
-            </button>
+            ENABLE_DEMO_LOGIN ? (
+              <button
+                type="button"
+                onClick={handleDemoLogin}
+                className="min-h-[44px] -my-2 px-2 -mr-2 inline-flex items-center text-sm font-medium text-[#1D4ED8] hover:text-[#1E40AF] underline-offset-4 hover:underline rounded-lg cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2A62F4]"
+              >
+                Isi Akun Demo
+              </button>
+            ) : null
           }
         />
 

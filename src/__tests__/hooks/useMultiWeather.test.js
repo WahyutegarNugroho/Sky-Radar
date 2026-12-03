@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useMultiWeather } from '../../hooks/useMultiWeather';
-import { getClientCache, setClientCache } from '@/lib/client-cache';
 
 vi.mock('@/lib/client-cache', () => ({
   getClientCache: vi.fn(),

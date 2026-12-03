@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import { Bookmark, MapPin, Trash2, Plus, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';

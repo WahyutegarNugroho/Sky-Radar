@@ -1,4 +1,3 @@
-import React from 'react';
 import PropTypes from 'prop-types';
 import { CloudRain, Satellite, MapPin, RefreshCw, AlertTriangle } from 'lucide-react';
 import { useWeather } from '@/hooks/useWeather';

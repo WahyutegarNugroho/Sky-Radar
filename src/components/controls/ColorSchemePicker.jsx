@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { Palette, Check, ChevronDown } from 'lucide-react';
 import { COLOR_SCHEMES } from '@/utils/constants';

@@ -1,4 +1,3 @@
-import React from 'react';
 import PropTypes from 'prop-types';
 import { Compass } from 'lucide-react';
 import WeatherSkyCanvas from './WeatherSkyCanvas';

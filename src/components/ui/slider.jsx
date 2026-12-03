@@ -1,4 +1,3 @@
-import * as React from "react";
 import { cn } from "@/lib/utils";
 
 function Slider({ className, defaultValue, value, min = 0, max = 100, step = 1, onValueChange, ...props }) {

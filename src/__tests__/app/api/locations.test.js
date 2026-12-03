@@ -3,7 +3,6 @@ import { POST } from '@/app/api/locations/route';
 import { db } from '@/db';
 import { auth } from '@/lib/auth';
 import { validateLocation } from '@/lib/validation';
-import { NextResponse } from 'next/server';
 
 vi.mock('@/db', () => {
   const mockQuery = {

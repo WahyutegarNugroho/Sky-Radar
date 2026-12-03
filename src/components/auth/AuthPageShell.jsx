@@ -1,4 +1,3 @@
-import React from 'react';
 import PropTypes from 'prop-types';
 import { ArrowLeft, CloudRain, Compass, Info, ShieldAlert } from 'lucide-react';
 import { getAuthError } from '@/lib/errors';

@@ -1,4 +1,3 @@
-import React from 'react';
 import PropTypes from 'prop-types';
 import { Wind, Thermometer, Droplets, CloudRain, Sun, AlertTriangle, Clock } from 'lucide-react';
 import { WEATHER_CODES } from '@/utils/constants';

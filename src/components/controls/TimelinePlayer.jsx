@@ -1,4 +1,3 @@
-import React from 'react';
 import PropTypes from 'prop-types';
 import { Play, Pause, SkipForward, SkipBack, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';

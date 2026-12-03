@@ -1,7 +1,8 @@
 'use client';
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import dynamic from 'next/dynamic';
+import { useHasMounted } from '@/hooks/useHasMounted';
 import { useRadarData } from '@/hooks/useRadarData';
 import { useAnimation } from '@/hooks/useAnimation';
 import { useGeolocation } from '@/hooks/useGeolocation';
@@ -29,7 +30,7 @@ import AlertThresholdEditor from '@/components/controls/AlertThresholdEditor';
 
 import { getRadarError, getGeoError } from '@/lib/errors';
 import { GEO_ZOOM, SEARCH_ZOOM } from '@/utils/constants';
-import { CloudRain, RefreshCw, AlertTriangle, Info, User, MapPin, Settings } from 'lucide-react';
+import { CloudRain, RefreshCw, AlertTriangle, Info, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const MapView = dynamic(() => import('../components/map/MapView'), {
@@ -42,21 +43,13 @@ const MapView = dynamic(() => import('../components/map/MapView'), {
 });
 
 function Page() {
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useHasMounted();
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeMobileTab, setActiveMobileTab] = useState('weather');
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 640);
-    handleResize();
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
   const {
     mapCenter, mapZoom, mapStyle, opacity, colorSchemeId, layerType,
-    setMapCenter, setMapZoom, handleMapStateChange, setLayerType,
+    setMapCenter, setMapZoom, handleMapStateChange,
   } = useMap();
   const {
     currentUser, setCurrentUser, view, setView, savedLocs,
@@ -70,41 +63,44 @@ function Page() {
     : null;
   const activeList = layerType === 'radar' ? (radarData?.radar || []) : (radarData?.satellite || []);
   const { currentIndex, isPlaying, setCurrentIndex, setIsPlaying, nextFrame, prevFrame } = useAnimation(activeList.length);
-  const { location: geoLocation, error: geoError, loading: geoLoading, getMyLocation } = useGeolocation();
   const activeWeatherCoords = selectedLocation || mapCenter;
   const { weather, loading: weatherLoading, error: weatherError } = useWeather(activeWeatherCoords[0], activeWeatherCoords[1]);
   const multiLocations = useMemo(() => {
-  return currentUser && savedLocs.length > 0 ? savedLocs.map((l) => ({ lat: l.lat, lng: l.lng, name: l.name })) : [];
-}, [currentUser, savedLocs]);
+    return currentUser && savedLocs.length > 0 ? savedLocs.map((l) => ({ lat: l.lat, lng: l.lng, name: l.name })) : [];
+  }, [currentUser, savedLocs]);
   const { weatherData: multiWeatherData, loading: multiWeatherLoading } = useMultiWeather(multiLocations);
   const { locationName, fetchLocationName, error: geoNameError } = useReverseGeocode();
 
-  useEffect(() => { setIsMounted(true); }, []);
+  const handleGeolocateSuccess = useCallback((coords) => {
+    setMapCenter(coords);
+    setMapZoom(GEO_ZOOM);
+    setSelectedLocation(coords);
+    fetchLocationName(coords[0], coords[1], true);
+  }, [setMapCenter, setMapZoom, fetchLocationName]);
+
+  const { location: geoLocation, error: geoError, loading: geoLoading, getMyLocation } = useGeolocation(handleGeolocateSuccess);
+
+  const initialCenterRef = useRef(mapCenter);
   useEffect(() => {
     savePrefsToCloud(mapCenter, mapZoom, mapStyle, opacity, colorSchemeId);
   }, [mapCenter, mapZoom, mapStyle, opacity, colorSchemeId, savePrefsToCloud]);
   useEffect(() => {
-    fetchLocationName(mapCenter[0], mapCenter[1], true);
+    fetchLocationName(initialCenterRef.current[0], initialCenterRef.current[1], true);
   }, [fetchLocationName]);
   useEffect(() => {
-    if (geoLocation) {
-      setMapCenter(geoLocation);
-      setMapZoom(GEO_ZOOM);
-      setSelectedLocation(geoLocation);
-      fetchLocationName(geoLocation[0], geoLocation[1], true);
-    }
-  }, [geoLocation, setMapCenter, setMapZoom, fetchLocationName]);
-  useEffect(() => {
-    setCurrentIndex(0);
-    setIsPlaying(false);
+    const timer = setTimeout(() => {
+      setCurrentIndex(0);
+      setIsPlaying(false);
+    }, 0);
+    return () => clearTimeout(timer);
   }, [layerType, setCurrentIndex, setIsPlaying]);
 
-  const handleLocationSelect = useCallback((coords, name) => {
+  const handleLocationSelect = useCallback((coords, _name) => {
     setMapCenter(coords);
     setMapZoom(SEARCH_ZOOM);
     setSelectedLocation(coords);
     fetchLocationName(coords[0], coords[1], true);
-  }, [setMapCenter, fetchLocationName]);
+  }, [setMapCenter, setMapZoom, fetchLocationName]);
 
   const handleMapClick = useCallback((coords) => {
     setSelectedLocation(coords);
@@ -126,12 +122,12 @@ function Page() {
     setMapZoom(zoom);
   };
 
-  const handleDashboardLocationClick = useCallback((lat, lng, name) => {
+  const handleDashboardLocationClick = useCallback((lat, lng, _name) => {
     setMapCenter([lat, lng]);
     setMapZoom(SEARCH_ZOOM);
     setSelectedLocation([lat, lng]);
     fetchLocationName(lat, lng, true);
-  }, [setMapCenter, fetchLocationName]);
+  }, [setMapCenter, setMapZoom, fetchLocationName]);
 
   if (!isMounted) {
     return (

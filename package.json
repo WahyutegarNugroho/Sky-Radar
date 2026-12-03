@@ -20,14 +20,14 @@
   "dependencies": {
     "@fontsource-variable/geist": "^5.2.9",
     "@fontsource-variable/inter": "^5.2.8",
-    "better-auth": "^1.6.13",
+    "better-auth": "^1.7.29",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.38.4",
     "framer-motion": "^12.40.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.17.0",
-    "next": "^15.5.18",
+    "next": "^15.5.29",
     "postgres": "^3.4.9",
     "prop-types": "^15.8.1",
     "radix-ui": "^1.4.3",
@@ -56,6 +56,7 @@
     "shadcn": "^4.10.0",
     "tailwindcss": "^4.3.0",
     "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^4.1.8"
   }
 }

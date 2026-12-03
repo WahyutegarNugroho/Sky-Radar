@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Settings, Check, Sun, Moon } from 'lucide-react';
 import { COLOR_SCHEMES } from '@/utils/constants';
 import { Button } from '@/components/ui/button';

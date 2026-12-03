@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import PropTypes from 'prop-types';
 import { AlertTriangle, Settings, Check, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';

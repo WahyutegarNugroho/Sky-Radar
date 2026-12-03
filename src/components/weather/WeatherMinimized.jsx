@@ -1,4 +1,3 @@
-import React from 'react';
 import PropTypes from 'prop-types';
 import { Maximize2 } from 'lucide-react';
 import { motion } from 'framer-motion';

@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useRef, useId } from 'react';
+import { useState, useEffect, useRef, useId } from 'react';
 import PropTypes from 'prop-types';
 import { motion, useMotionValue, animate } from 'framer-motion';
 import { Sun, Wind, Droplets, Eye, Moon, Gauge, Compass, ShieldCheck } from 'lucide-react';
+import { useHasMounted } from '@/hooks/useHasMounted';
 
 const DATA_SPRING = { type: 'spring', stiffness: 160, damping: 24, mass: 0.85 };
 
@@ -140,25 +141,22 @@ function parseMinutes(text) {
  * equalizer AQI, dial kompas angin, kurva tekanan, matriks tetes air, dan kabut jarak pandang.
  */
 function SkyWidgetGrid({ sceneId, metrics }) {
-  const [hasMounted, setHasMounted] = useState(false);
+  const canAnimate = useHasMounted();
   const uid = useId();
   const windAngleRef = useRef(metrics.wind.angle);
   const [displayWindAngle, setDisplayWindAngle] = useState(metrics.wind.angle);
 
   useEffect(() => {
-    setHasMounted(true);
-  }, []);
-
-  useEffect(() => {
     const prev = windAngleRef.current;
     const delta = ((((metrics.wind.angle - prev) % 360) + 540) % 360) - 180;
-    if (delta === 0) return;
+    if (delta === 0) return undefined;
     const next = prev + delta;
     windAngleRef.current = next;
-    setDisplayWindAngle(next);
+    const rafId = requestAnimationFrame(() => {
+      setDisplayWindAngle(next);
+    });
+    return () => cancelAnimationFrame(rafId);
   }, [metrics.wind.angle]);
-
-  const canAnimate = hasMounted;
   const uvClamped = Math.max(0, Math.min(11, metrics.uv.value));
   const uvSweepDeg = round2((uvClamped / 11) * 240);
   const uvDotColor =

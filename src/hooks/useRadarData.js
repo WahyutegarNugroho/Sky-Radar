@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { fetchRadarData } from '@/utils/api';
 
 /**
- * Custom hook to manage fetching and periodic auto-refreshing of RainViewer radar data.
+ * Custom hook to manage fetching and periodic auto-refreshing of radar data.
  * Refreshes data every 10 minutes by default.
  *
  * @param {number} refreshInterval - Auto refresh interval in ms (default 10 minutes)
@@ -11,11 +11,11 @@ import { fetchRadarData } from '@/utils/api';
  */
 export function useRadarData(refreshInterval = 600000, enabled = true) {
   const [radarData, setRadarData] = useState(null);
-  const [loading, setLoading] = useState(Boolean(enabled));
+  const [fetching, setFetching] = useState(Boolean(enabled));
   const [error, setError] = useState(null);
 
   const loadData = useCallback(async () => {
-    setLoading(true);
+    setFetching(true);
     setError(null);
     try {
       const data = await fetchRadarData();
@@ -23,23 +23,27 @@ export function useRadarData(refreshInterval = 600000, enabled = true) {
     } catch (err) {
       setError(err.message || 'Gagal memuat data radar');
     } finally {
-      setLoading(false);
+      setFetching(false);
     }
   }, []);
 
   useEffect(() => {
     if (!enabled) {
-      setLoading(false);
       return undefined;
     }
 
-    loadData();
+    const initTimer = setTimeout(() => {
+      loadData();
+    }, 0);
     // ponytail: fixed refreshInterval, no error backoff. Add exponential backoff (double interval on fail) + document.visibilitychange refetch when needed.
     const intervalId = setInterval(() => {
       loadData();
     }, refreshInterval);
-    return () => clearInterval(intervalId);
+    return () => {
+      clearTimeout(initTimer);
+      clearInterval(intervalId);
+    };
   }, [loadData, refreshInterval, enabled]);
 
-  return { radarData, loading, error, refresh: loadData };
+  return { radarData, loading: enabled && fetching, error, refresh: loadData };
 }

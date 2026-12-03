@@ -1,7 +1,5 @@
-import React from 'react';
 import PropTypes from 'prop-types';
 import { Sun, Cloud, CloudDrizzle, CloudRain, CloudLightning } from 'lucide-react';
-import { WEATHER_CODES } from '@/utils/constants';
 
 function getIcon(code, size = 'w-4 h-4') {
   if (code === 0 || code === 1) return <Sun className={`${size} text-amber-500`} />;

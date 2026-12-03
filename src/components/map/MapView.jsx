@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef, useMemo } from 'react';
+import { useEffect, useState, useRef, useMemo } from 'react';
 import PropTypes from 'prop-types';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
@@ -82,14 +82,15 @@ function MapEventsListener({ onStateChange, onMapClick }) { const map = useMap()
   const maxZoomLimit = mapStyle === 'satellite' ? 22 : 18;
   const safeZoom = Math.min(zoom, maxZoomLimit);
 
-  const [useBaseProxy, setUseBaseProxy] = useState(false);
-  const [useLabelProxy, setUseLabelProxy] = useState(false);
+  const [baseProxyStyle, setBaseProxyStyle] = useState(null);
+  const [labelProxyStyle, setLabelProxyStyle] = useState(null);
   const baseErrorCountRef = useRef(0);
   const labelErrorCountRef = useRef(0);
 
+  const useBaseProxy = baseProxyStyle === mapStyle;
+  const useLabelProxy = labelProxyStyle === mapStyle;
+
   useEffect(() => {
-    setUseBaseProxy(false);
-    setUseLabelProxy(false);
     baseErrorCountRef.current = 0;
     labelErrorCountRef.current = 0;
   }, [mapStyle]);
@@ -99,20 +100,20 @@ function MapEventsListener({ onStateChange, onMapClick }) { const map = useMap()
       if (useBaseProxy) return;
       baseErrorCountRef.current += 1;
       if (baseErrorCountRef.current >= BASE_TILE_ERROR_THRESHOLD) {
-        setUseBaseProxy(true);
+        setBaseProxyStyle(mapStyle);
       }
     },
-  }), [useBaseProxy]);
+  }), [useBaseProxy, mapStyle]);
 
   const labelTileEventHandlers = useMemo(() => ({
     tileerror: () => {
       if (useLabelProxy) return;
       labelErrorCountRef.current += 1;
       if (labelErrorCountRef.current >= BASE_TILE_ERROR_THRESHOLD) {
-        setUseLabelProxy(true);
+        setLabelProxyStyle(mapStyle);
       }
     },
-  }), [useLabelProxy]);
+  }), [useLabelProxy, mapStyle]);
 
   const baseTileUrl = useBaseProxy
     ? `/api/tile?provider=${PROXY_BASE_PROVIDER[mapStyle] || 'esri-dark'}&z={z}&x={x}&y={y}`

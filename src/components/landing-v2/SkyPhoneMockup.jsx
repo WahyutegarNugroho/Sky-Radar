@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useId } from 'react';
+import { useId } from 'react';
 import PropTypes from 'prop-types';
 import { motion } from 'framer-motion';
+import { useHasMounted } from '@/hooks/useHasMounted';
 import {
   Wind,
   Droplets,
@@ -231,13 +232,7 @@ PhoneAtmosphere.propTypes = {
  * pil prakiraan 3 hari, dan dock navigasi kaca melayang.
  */
 function SkyPhoneMockup({ scene }) {
-  const [hasMounted, setHasMounted] = useState(false);
-
-  useEffect(() => {
-    setHasMounted(true);
-  }, []);
-
-  const canAnimate = hasMounted;
+  const canAnimate = useHasMounted();
   const isNight = scene.weatherType === 'clear-night' || scene.weatherType === 'rainy-night';
   const isRain = scene.weatherType === 'rain' || scene.weatherType === 'rainy-night';
   const mainIconKey =

@@ -1,4 +1,3 @@
-import React from 'react';
 import PropTypes from 'prop-types';
 import { Moon, Sun, Satellite } from 'lucide-react';
 import { useMap } from '@/contexts/MapContext';

@@ -1,4 +1,3 @@
-import React from 'react';
 import PropTypes from 'prop-types';
 import { Navigation, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';

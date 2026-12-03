@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { motion, useScroll, useMotionValueEvent } from 'framer-motion';
 import { WEATHER_SCENES } from './weatherScenes';
 import WeatherSkyCanvas from './WeatherSkyCanvas';

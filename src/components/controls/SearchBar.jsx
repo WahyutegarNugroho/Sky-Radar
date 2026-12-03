@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { Search, Loader2, MapPin, X, AlertCircle, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -47,7 +47,7 @@ function SearchBar({ onLocationSelect, currentUser }) {
           lng: parseFloat(item.lon),
         }),
       });
-    } catch (err) { /* silent fail */ }
+    } catch (_err) { /* silent fail */ }
   };
 
   const handleSearch = async (e) => {

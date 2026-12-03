@@ -1,4 +1,3 @@
-import React from 'react';
 import PropTypes from 'prop-types';
 import { TileLayer } from 'react-leaflet';
 import { SATELLITE_ZOOM_CONFIG, RADAR_ZOOM_CONFIG } from '@/utils/constants';

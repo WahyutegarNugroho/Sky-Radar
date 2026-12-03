@@ -1,0 +1,68 @@
+name: Database Keep-Alive
+
+on:
+  schedule:
+    # Jalankan setiap 3 hari pukul 02:00 UTC (09:00 WIB) agar Supabase gratis tidak idle/paused
+    - cron: '0 2 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping-database:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ping via deployed /api/keep-alive endpoint
+        if: ${{ secrets.KEEP_ALIVE_URL != '' }}
+        env:
+          KEEP_ALIVE_URL: ${{ secrets.KEEP_ALIVE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -n "$CRON_SECRET" ]; then
+            curl --fail --silent --show-error -H "Authorization: Bearer $CRON_SECRET" "$KEEP_ALIVE_URL"
+          else
+            curl --fail --silent --show-error "$KEEP_ALIVE_URL"
+          fi
+          echo ""
+
+      - name: Setup Node.js for direct DB ping
+        if: ${{ secrets.DATABASE_URL != '' }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup pnpm
+        if: ${{ secrets.DATABASE_URL != '' }}
+        uses: pnpm/action-setup@v4
+
+      - name: Install production dependencies
+        if: ${{ secrets.DATABASE_URL != '' }}
+        run: pnpm install --prod --frozen-lockfile --ignore-scripts
+
+      - name: Ping PostgreSQL directly (SELECT 1)
+        if: ${{ secrets.DATABASE_URL != '' }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          node -e '
+            import("postgres").then(async ({ default: postgres }) => {
+              const sql = postgres(process.env.DATABASE_URL, { prepare: false, connect_timeout: 15 });
+              try {
+                await sql.unsafe("SELECT 1");
+                console.log("Database keep-alive SELECT 1 succeeded at", new Date().toISOString());
+              } finally {
+                await sql.end();
+              }
+            }).catch((err) => {
+              console.error("Database keep-alive failed:", err);
+              process.exit(1);
+            });
+          '
+
+      - name: Validate keep-alive secret is configured
+        if: ${{ secrets.KEEP_ALIVE_URL == '' && secrets.DATABASE_URL == '' }}
+        run: |
+          echo "ERROR: Set minimal satu secret di GitHub Repository Secrets: DATABASE_URL atau KEEP_ALIVE_URL."
+          exit 1
